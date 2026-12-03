@@ -249,31 +249,31 @@ contract RescueBidTest is Test {
 
     // ------------------------------------------------------------------ 7
 
-    function test_partialRescues_neverExceedTarget() public {
+    function test_partialRescues_noDeadZone() public {
         _setupBorrower(7_800);
         _fundKeeper();
 
-        uint256 chunk = rb.quote(borrower).maxRepay / 5;
-        uint256 lastBonus = type(uint256).max;
-        uint256 rescues;
-        for (uint256 i = 0; i < 10; i++) {
-            RescueBid.Quote memory q = rb.quote(borrower);
-            if (!q.rescuable) break;
-            assertLe(q.bonusBps, lastBonus, "bonus never increases as HF rises");
-            lastBonus = q.bonusBps;
-
-            vm.prank(keeper);
-            rb.rescue(borrower, chunk, 0);
-            rescues++;
-
-            assertLe(_hf(borrower), 1.46e18, "HF never exceeds the target tolerance");
-        }
-        assertGe(rescues, 2, "several partial rescues happened");
-        // once HF is back above the trigger, further rescues are refused
-        assertGe(_hf(borrower), 1.2e18, "partial rescues stop only above the trigger");
+        RescueBid.Quote memory q0 = rb.quote(borrower);
+        // a small partial rescue that keeps HF below the trigger is allowed
+        uint256 small = q0.maxRepay / 10;
         vm.prank(keeper);
-        vm.expectRevert(RescueBid.NotRescuable.selector);
-        rb.rescue(borrower, chunk, 0);
+        rb.rescue(borrower, small, 0);
+        assertLt(_hf(borrower), 1.2e18, "small partial rescue stays below the trigger");
+
+        // a partial rescue that would park HF between trigger and target is refused (griefing guard)
+        RescueBid.Quote memory q1 = rb.quote(borrower);
+        assertTrue(q1.rescuable, "still rescuable");
+        assertLe(q1.bonusBps, q0.bonusBps, "bonus never increases as HF rises");
+        vm.prank(keeper);
+        vm.expectRevert(RescueBid.PartialRescueInDeadZone.selector);
+        rb.rescue(borrower, q1.maxRepay / 2, 0);
+
+        // the full quoted rescue lands in the target band
+        vm.prank(keeper);
+        rb.rescue(borrower, q1.maxRepay, 0);
+        uint256 hf = _hf(borrower);
+        assertGe(hf, 1.44e18, "reaches target band");
+        assertLe(hf, 1.46e18, "never above target + tolerance");
     }
 
     // ------------------------------------------------------------------ 8
@@ -448,5 +448,26 @@ contract RescueBidTest is Test {
         // 5000 bps is the inclusive ceiling.
         RescueBid edge = new RescueBid(IPool(A.POOL), IAaveOracle(A.ORACLE), treasury, 5_000);
         assertEq(edge.PROTOCOL_FEE_BPS(), 5_000, "5000 bps accepted");
+    }
+
+    function test_seizeCap_scalesRepayDown() public {
+        uint256 debt = _openPosition(borrower, 1 ether, 7_800);
+        debt;
+        _fundKeeper();
+        uint256 cap = aWavax.balanceOf(borrower) / 10; // far below a full rescue (~47%)
+        vm.prank(borrower);
+        aWavax.approve(address(rb), cap);
+        vm.prank(borrower);
+        rb.register(A.WAVAX, A.USDC, 12000, 14500, 50, 200, uint128(cap));
+
+        RescueBid.Quote memory q = rb.quote(borrower);
+        assertTrue(q.rescuable, "rescuable within the cap");
+        assertLe(q.keeperCollateralOut + q.protocolFee, cap, "quote respects the seize cap");
+
+        uint256 before = aWavax.balanceOf(borrower);
+        vm.prank(keeper);
+        rb.rescue(borrower, q.maxRepay, 0);
+        assertLe(before - aWavax.balanceOf(borrower), cap, "never seizes more than the cap");
+        assertLt(_hf(borrower), 1.2e18, "a capped rescue stays below the trigger, so it stays rescuable");
     }
 }

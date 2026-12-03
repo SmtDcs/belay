@@ -48,6 +48,9 @@ contract RescueBid is ReentrancyGuard {
     uint256 public constant MIN_REPAY_BASE = 5e6;
     /// @notice Hard cap on any bonus (10%).
     uint256 public constant MAX_BONUS_CAP_BPS = 1_000;
+    /// @notice The repay size aims this far below the target HF, so Aave's integer rounding of the
+    /// weighted liquidation threshold never pushes a rescue above the target band.
+    uint256 public constant TARGET_AIM_BUFFER_BPS = 25;
 
     IPool public immutable POOL;
     IAaveOracle public immutable ORACLE;
@@ -88,6 +91,8 @@ contract RescueBid is ReentrancyGuard {
     error Slippage();
     error HealthNotImproved();
     error OverRescued();
+    error SeizeCapExceeded();
+    error PartialRescueInDeadZone();
 
     constructor(IPool pool, IAaveOracle oracle, address treasury, uint256 protocolFeeBps) {
         if (address(pool) == address(0) || address(oracle) == address(0) || treasury == address(0)) {
@@ -114,7 +119,9 @@ contract RescueBid is ReentrancyGuard {
         uint128 maxSeizePerRescue
     ) external {
         if (collateral == debt || collateral == address(0) || debt == address(0)) revert InvalidParams();
-        if (!(triggerHFBps > FLOOR_HF_BPS && targetHFBps > triggerHFBps)) revert InvalidParams();
+        if (!(triggerHFBps > FLOOR_HF_BPS && targetHFBps >= triggerHFBps + 2 * HF_TOLERANCE_BPS)) {
+            revert InvalidParams();
+        }
         if (minBonusBps > maxBonusBps || maxBonusBps > MAX_BONUS_CAP_BPS) revert InvalidParams();
         if (maxSeizePerRescue == 0) revert InvalidParams();
         // A rescue must always improve health: (1 + maxBonus) * LT_col < 1.
@@ -186,11 +193,24 @@ contract RescueBid is ReentrancyGuard {
         );
         uint256 seize = _seizeFor(maxRepay, bonus, debtPrice, collPrice, debtUnit, collUnit);
         if (seize > seizable) {
-            // scale repay down to what the seizable collateral covers
+            // scale repay down to what the seizable collateral covers; rounding can leave `seize` a few
+            // wei above `seizable`, so step down until it fits
             maxRepay = Math.mulDiv(maxRepay, seizable, seize);
             seize = _seizeFor(maxRepay, bonus, debtPrice, collPrice, debtUnit, collUnit);
+            for (uint256 i = 0; i < 4 && seize > seizable && maxRepay > 0; ++i) {
+                maxRepay -= 1;
+                seize = _seizeFor(maxRepay, bonus, debtPrice, collPrice, debtUnit, collUnit);
+            }
+            if (seize > seizable) return q;
         }
-        if (Math.mulDiv(maxRepay, debtPrice, debtUnit) < MIN_REPAY_BASE) return q;
+        uint256 repayB = Math.mulDiv(maxRepay, debtPrice, debtUnit);
+        if (repayB < MIN_REPAY_BASE) return q;
+        // the borrower must end with HF >= 1.00 or Aave rejects the aToken transfer
+        if (repayB < debtBase) {
+            uint256 weighted = collBase * ltW;
+            uint256 lost = Math.mulDiv(seize, collPrice, collUnit) * ltCol;
+            if (lost >= weighted || weighted - lost < (debtBase - repayB) * FLOOR_HF_BPS) return q;
+        }
 
         uint256 fee = _feeFor(maxRepay, bonus, debtPrice, collPrice, debtUnit, collUnit);
         q.rescuable = true;
@@ -230,6 +250,7 @@ contract RescueBid is ReentrancyGuard {
         uint256 debtUnit = 10 ** _decimals(r.debt);
         uint256 collUnit = 10 ** _decimals(r.collateral);
         uint256 seized = _seizeFor(repaid, q.bonusBps, debtPrice, collPrice, debtUnit, collUnit);
+        if (seized > r.maxSeizePerRescue) revert SeizeCapExceeded();
         uint256 fee = _feeFor(repaid, q.bonusBps, debtPrice, collPrice, debtUnit, collUnit);
 
         IERC20 aToken = IERC20(_aToken(r.collateral));
@@ -246,6 +267,12 @@ contract RescueBid is ReentrancyGuard {
         if (hfAfter != type(uint256).max && hfAfter > (uint256(r.targetHFBps) + HF_TOLERANCE_BPS) * 1e14) {
             revert OverRescued();
         }
+        // a voluntary partial rescue may not park the borrower just above the trigger (griefing):
+        // either stay rescuable (below the trigger) or reach the target band
+        if (
+            repaid < q.maxRepay && hfAfter >= uint256(r.triggerHFBps) * 1e14
+                && hfAfter < (uint256(r.targetHFBps) - HF_TOLERANCE_BPS) * 1e14
+        ) revert PartialRescueInDeadZone();
 
         emit Rescued(user, msg.sender, repaid, seized, keeperCollateralOut, fee, q.bonusBps, hfBefore, hfAfter);
     }
@@ -264,7 +291,7 @@ contract RescueBid is ReentrancyGuard {
 
     /// @dev Repayment (base currency) that brings HF to the target:
     /// x* = (Ht*D - C*LT_w) / (Ht - (1+b)*LT_col). Values in bps where needed.
-    /// Leaves dust handling to the caller: if the remaining debt would fall below MIN_REPAY_BASE, repay all.
+    /// While HF > (1+b)*LT_col this is always < D, so a rescue never fully closes the debt.
     function _maxRepayBase(
         Rule memory r,
         uint256 collBase,
@@ -273,15 +300,14 @@ contract RescueBid is ReentrancyGuard {
         uint256 ltCol,
         uint256 bonus
     ) internal pure returns (uint256) {
-        uint256 ht = r.targetHFBps; // bps
+        uint256 ht = uint256(r.targetHFBps) - TARGET_AIM_BUFFER_BPS; // bps
         uint256 num1 = ht * debtBase; // bps * base
         uint256 num2 = collBase * ltW; // base * bps
         if (num1 <= num2) return 0;
         uint256 k = Math.mulDiv(BPS + bonus, ltCol, BPS); // (1+b)*LT_col in bps
         if (ht <= k) return debtBase;
         uint256 x = (num1 - num2) / (ht - k);
-        if (x >= debtBase || debtBase - x < MIN_REPAY_BASE) return debtBase;
-        return x;
+        return x >= debtBase ? debtBase : x;
     }
 
     /// @dev Collateral (token units) worth `repaid` debt plus the full bonus, rounded down.
