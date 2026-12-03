@@ -1,0 +1,74 @@
+# RescueBid · interfaces (frozen for the frontend and keeper)
+
+Network: Avalanche Fuji (chainId 43113). Single source of addresses: `deployments/fuji.json`.
+
+## External contracts (live on Fuji)
+
+| Name | Address |
+|---|---|
+| Aave V3 Pool | `0x8B9b2AF4afB389b4a70A474dfD4AdCD4a302bb40` |
+| AaveOracle | `0xd36338d0F231446b36008310f1DE0812784ADeBC` |
+| WAVAX (collateral) | `0xd00ae08403B9bbb9124bB305C09058E32C39A48c` |
+| aWAVAX | `0x50902e21C8CfB5f2e45127c1Bbcd6B985119b433` |
+| Circle USDC (debt) | `0x5425890298aed601595a70AB815c96711a31Bc65` |
+
+Aave `getUserAccountData(user)` returns `(totalCollateralBase, totalDebtBase, availableBorrowsBase, currentLiquidationThreshold, ltv, healthFactor)`. Base currency = USD with 8 decimals, HF with 18 decimals, thresholds in bps.
+
+## RescueBid
+
+Units: HF and bonus parameters in basis points (HF 1.20 = `12000`, 1.25% = `125`). Token amounts in token units (USDC 6 decimals, aWAVAX 18 decimals).
+
+```solidity
+struct Rule {
+    address collateral;        // Aave reserve used as collateral (WAVAX)
+    address debt;              // Aave reserve borrowed (USDC)
+    uint16 triggerHFBps;       // rescue allowed when HF < trigger (e.g. 12000)
+    uint16 targetHFBps;        // rescue lifts HF up to this (e.g. 14500)
+    uint16 minBonusBps;        // keeper bonus at HF == trigger (e.g. 50)
+    uint16 maxBonusBps;        // keeper bonus at HF == 1.00 (e.g. 200)
+    uint128 maxSeizePerRescue; // cap on collateral (aToken units) taken in one rescue
+    bool active;
+}
+
+struct Quote {
+    bool rescuable;            // rule active, HF < trigger, HF > floor, user eligible
+    uint256 healthFactor;      // Aave HF, 1e18
+    uint256 bonusBps;          // current keeper bonus (before protocol fee)
+    uint256 maxRepay;          // debt-token units a keeper can repay now (already capped)
+    uint256 keeperCollateralOut; // aToken units the keeper receives for maxRepay (net of protocol fee)
+    uint256 protocolFee;       // aToken units to treasury for maxRepay
+}
+
+function register(
+    address collateral,
+    address debt,
+    uint16 triggerHFBps,
+    uint16 targetHFBps,
+    uint16 minBonusBps,
+    uint16 maxBonusBps,
+    uint128 maxSeizePerRescue
+) external;
+function unregister() external;
+function getRule(address user) external view returns (Rule memory);
+function quote(address user) external view returns (Quote memory);
+function rescue(address user, uint256 repayAmount, uint256 minCollateralOut)
+    external
+    returns (uint256 repaid, uint256 keeperCollateralOut);
+
+event Registered(address indexed user, address collateral, address debt, uint16 triggerHFBps, uint16 targetHFBps, uint16 minBonusBps, uint16 maxBonusBps, uint128 maxSeizePerRescue);
+event Unregistered(address indexed user);
+event Rescued(address indexed user, address indexed keeper, uint256 repaid, uint256 seized, uint256 keeperCollateralOut, uint256 protocolFee, uint256 bonusBps, uint256 hfBefore, uint256 hfAfter);
+```
+
+Immutables: `POOL`, `ORACLE`, `TREASURY`, `PROTOCOL_FEE_BPS` (1000 = 10% of the bonus). Constants: `MIN_REPAY_BASE`, `HF_TOLERANCE_BPS`, `FLOOR_HF_BPS = 10000`.
+
+### User flow
+1. Borrower has an Aave position (WAVAX collateral, USDC debt).
+2. `aWAVAX.approve(RescueBid, amount)` (limited approval; UI default = one full rescue + 15%).
+3. `register(WAVAX, USDC, 12000, 14500, 50, 200, maxSeize)`.
+4. Disable: `unregister()` and `aWAVAX.approve(RescueBid, 0)`.
+
+### Keeper flow
+1. `quote(user)` → if `rescuable`, `USDC.approve(RescueBid, maxRepay)`.
+2. `rescue(user, maxRepay, keeperCollateralOut * 99 / 100)`.
+3. Keeper receives aWAVAX (can withdraw WAVAX from Aave).
