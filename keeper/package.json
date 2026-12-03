@@ -1,0 +1,13 @@
+{
+  "name": "rescuebid-keeper",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "keeper": "node src/keeper.mjs",
+    "fund": "node src/fund.mjs"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "viem": "^2.58.8"
+  }
+}
