@@ -1,0 +1,11 @@
+{
+  "chainId": 43113,
+  "rescueBid": "0x0000000000000000000000000000000000000000",
+  "deployBlock": 0,
+  "pool": "0x8B9b2AF4afB389b4a70A474dfD4AdCD4a302bb40",
+  "oracle": "0xd36338d0F231446b36008310f1DE0812784ADeBC",
+  "wavax": "0xd00ae08403B9bbb9124bB305C09058E32C39A48c",
+  "aWavax": "0x50902e21C8CfB5f2e45127c1Bbcd6B985119b433",
+  "usdc": "0x5425890298aed601595a70AB815c96711a31Bc65",
+  "explorer": "https://testnet.snowtrace.io"
+}
