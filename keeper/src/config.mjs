@@ -8,8 +8,11 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
 export const deployment = JSON.parse(readFileSync(resolve(root, "deployments/fuji.json"), "utf8"));
 
-const flashArtifact = JSON.parse(readFileSync(resolve(root, "contracts/out/FlashRescue.sol/FlashRescue.json"), "utf8"));
-export const flashRescueAbi = flashArtifact.abi;
+export const flashRescueAbi = parseAbi([
+  "function previewFlashRescue(address user, uint256 maxRepayAmount, uint16 binStep) view returns (bool ok, uint256 borrow, uint256 collOut, uint256 swapOut, uint256 premium, int256 profit)",
+  "function flashRescue(address user, uint256 maxRepayAmount, uint16 binStep, uint256 minProfit) returns (uint256 profit)",
+  "event FlashRescued(address indexed keeper, address indexed user, uint256 borrowed, uint256 repaid, uint256 collateralSold, uint256 debtOut, uint256 premium, uint256 profit)",
+]);
 
 export const rescueBidAbi = parseAbi([
   "struct Quote { bool rescuable; uint256 healthFactor; uint256 bonusBps; uint256 maxRepay; uint256 keeperCollateralOut; uint256 protocolFee; }",

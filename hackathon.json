@@ -3,7 +3,7 @@
   "event": "defi-hackathon-2026-12",
   "project": {
     "name": "Belay",
-    "oneLiner": "Zero-capital pre-liquidation rescue for Avalanche Aave V3 borrowers: keepers flash-repay debt via Aave V3 + LFJ V2.2 for a 0.5-2% bonus instead of Aave's 5% penalty.",
+    "oneLiner": "Zero-capital pre-liquidation rescue for Avalanche Aave V3 borrowers: keepers flash-repay debt via Aave V3 + LFJ V2.2 for a 0.5-2% bonus instead of Aave's 5-9% penalty.",
     "tracks": ["lending", "infra"]
   },
   "team": [
@@ -47,5 +47,5 @@
     { "what": "Zero-capital FlashRescue (0 USDC keeper): borrows 0.390965 USDC via Aave flashLoanSimple, rescues via RescueBid, swaps on LFJ V2.2, HF 1.0886 -> 1.4474, bonus 1.33%, +0.002885 USDC net profit", "chainId": 43113, "txHash": "0x0885d07fd2680e216cc14a4cda03504d0d59b4d859abc42af130900284868e35" }
   ],
   "mocked": [],
-  "aiTools": "Claude Code (Claude Opus 5.5): mechanism design, RescueBid.sol, co-design of FlashRescue, initial deploy/keeper scripts, README, initial Fuji demo. Claude Sonnet 5.5 (High): independent security audit of FlashRescue.sol (VERDICT: PASS). Gemini 4 Neon (XHigh/High): two security audits of RescueBid.sol (fixed in aa1f880), co-design and build of FlashRescue.sol, 28-test Foundry suite, LFJ V2.2 setup/flash-keeper scripts, Flash Rescue ($0) frontend and live Fuji flash demo. Gemini 4 Hydrogen: Next.js frontend and landing motion. DeepSeek V4.1 Flash: first draft of RescueBid Foundry tests. Grok: ecosystem research."
+  "aiTools": "Claude Code (Claude Opus 5.5): mechanism design, RescueBid.sol, co-design of FlashRescue, initial deploy/keeper scripts, README, initial Fuji demo. Claude Sonnet 5.5 (High): AI-assisted security review of FlashRescue.sol (VERDICT: PASS). Gemini 4 Neon (XHigh/High): two AI-assisted security reviews of RescueBid.sol (fixed in aa1f880), co-design and build of FlashRescue.sol, 28-test Foundry suite, LFJ V2.2 setup/flash-keeper scripts, Flash Rescue ($0) frontend and live Fuji flash demo. Gemini 4 Hydrogen: Next.js frontend and landing motion. DeepSeek V4.1 Flash: first draft of RescueBid Foundry tests. Grok: ecosystem research."
 }

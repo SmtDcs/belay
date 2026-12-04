@@ -72,7 +72,15 @@ export function LandingFooter() {
             rel="noopener noreferrer"
             className="transition-colors hover:text-[#2b2b2b]"
           >
-            Contract
+            RescueBid
+          </a>
+          <a
+            href="https://testnet.snowtrace.io/address/0xa1f0cdf04082ba9d7b7cc6767bb24208604b97ac"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="transition-colors hover:text-[#2b2b2b]"
+          >
+            FlashRescue
           </a>
           <a
             href="https://github.com/SmtDcs/rescuebid"
@@ -91,7 +99,7 @@ export function LandingFooter() {
             MIT License
           </a>
         </div>
-        <p>Belay · Avalanche Fuji · Aave V3</p>
+        <p>Belay · Avalanche Fuji · Aave V3 · LFJ V2.2</p>
       </div>
     </footer>
   );

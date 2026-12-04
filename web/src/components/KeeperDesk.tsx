@@ -53,6 +53,7 @@ interface FlashPreview {
 interface LocalRescueMeta {
   phase: "idle" | "simulating" | "awaiting_wallet" | "submitted" | "failed";
   targetUser?: Address;
+  isApprovalStep?: boolean;
   pendingLabel: string;
   confirmedLabel: string;
   error?: string;
@@ -171,15 +172,22 @@ export function KeeperDesk({
         hash: txHash,
       };
     }
-    if (txHash && receipt.isError) {
+    if (txHash && (receipt.isError || receipt.data?.status === "reverted")) {
       return {
         phase: "failed",
         label: "Rescue transaction failed on-chain",
         hash: txHash,
-        error: parseErrorMessage(receipt.error),
+        error: receipt.isError
+          ? parseErrorMessage(receipt.error)
+          : "Transaction reverted on-chain.",
       };
     }
-    if (txHash && receipt.isSuccess) {
+    if (
+      txHash &&
+      receipt.isSuccess &&
+      receipt.data?.status === "success" &&
+      !txMeta.isApprovalStep
+    ) {
       return {
         phase: "confirmed",
         label: txMeta.confirmedLabel,
@@ -191,7 +199,14 @@ export function KeeperDesk({
       label: txMeta.pendingLabel,
       hash: txHash,
     };
-  }, [txMeta, txHash, receipt.isError, receipt.isSuccess, receipt.error]);
+  }, [
+    txMeta,
+    txHash,
+    receipt.isError,
+    receipt.isSuccess,
+    receipt.error,
+    receipt.data?.status,
+  ]);
 
   const isBusy =
     txStatus.phase === "simulating" ||
@@ -209,6 +224,7 @@ export function KeeperDesk({
         setTxMeta({
           phase: "simulating",
           targetUser: user,
+          isApprovalStep: true,
           pendingLabel: `Step 1/2: Simulating USDC.approve for ${formatTokenAmount(quote.maxRepay, 6, 2)} USDC…`,
           confirmedLabel: `Rescued ${shortenAddress(user)} successfully.`,
         });
@@ -222,6 +238,7 @@ export function KeeperDesk({
         setTxMeta((prev) => ({
           ...prev,
           phase: "awaiting_wallet",
+          isApprovalStep: true,
           pendingLabel: "Step 1/2: Confirm USDC approval in wallet…",
         }));
         const approveHash = await writeContract.mutateAsync(simApprove.request);
@@ -229,6 +246,7 @@ export function KeeperDesk({
         setTxMeta((prev) => ({
           ...prev,
           phase: "submitted",
+          isApprovalStep: true,
           pendingLabel: "Step 1/2: Approving USDC for rescue…",
         }));
         await publicClient.waitForTransactionReceipt({ hash: approveHash });
@@ -238,6 +256,7 @@ export function KeeperDesk({
       setTxMeta({
         phase: "simulating",
         targetUser: user,
+        isApprovalStep: false,
         pendingLabel: needsApproval
           ? `USDC approved. Simulating rescue for ${shortenAddress(user)}…`
           : `Simulating rescue for ${shortenAddress(user)}…`,
@@ -290,6 +309,7 @@ export function KeeperDesk({
       setTxMeta({
         phase: "simulating",
         targetUser: user,
+        isApprovalStep: false,
         pendingLabel: `Simulating zero-capital flash rescue for ${shortenAddress(user)} via LFJ V2.2…`,
         confirmedLabel: `Flash-rescued ${shortenAddress(user)} with $0 capital.`,
       });

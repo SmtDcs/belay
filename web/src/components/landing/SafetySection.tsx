@@ -60,7 +60,7 @@ export function SafetySection() {
         </div>
 
         <p className="font-mono text-xs leading-relaxed text-zinc-300">
-          16 Fuji fork tests · verified on Snowtrace ·{" "}
+          28 Fuji fork tests · verified on Snowtrace ·{" "}
           <a
             href="https://github.com/SmtDcs/rescuebid#81-security-and-risks"
             target="_blank"

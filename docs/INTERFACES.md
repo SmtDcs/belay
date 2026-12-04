@@ -11,6 +11,9 @@ Network: Avalanche Fuji (chainId 43113). Single source of addresses: `deployment
 | WAVAX (collateral) | `0xd00ae08403B9bbb9124bB305C09058E32C39A48c` |
 | aWAVAX | `0x50902e21C8CfB5f2e45127c1Bbcd6B985119b433` |
 | Circle USDC (debt) | `0x5425890298aed601595a70AB815c96711a31Bc65` |
+| LFJ V2.2 `LBFactory` | `0xb43120c4745967fa9b93E79C149E66B0f2D6Fe0c` |
+| LFJ V2.2 `LBRouter` | `0x18556DA13313f3532c54711497A8FedAC273220E` |
+| LFJ V2.2 `LBPair` (`CircleUSDC / WAVAX`, `binStep=25`) | `0x758eEBa79e2a8E8dbb5eB24EF62F214F98aEd8af` |
 
 Aave `getUserAccountData(user)` returns `(totalCollateralBase, totalDebtBase, availableBorrowsBase, currentLiquidationThreshold, ltv, healthFactor)`. Base currency = USD with 8 decimals, HF with 18 decimals, thresholds in bps.
 
@@ -68,7 +71,51 @@ Immutables: `POOL`, `ORACLE`, `TREASURY`, `PROTOCOL_FEE_BPS` (1000 = 10% of the 
 3. `register(WAVAX, USDC, 12000, 14500, 50, 200, maxSeize)`.
 4. Disable: `unregister()` and `aWAVAX.approve(RescueBid, 0)`.
 
-### Keeper flow
+### Keeper flow (standard USDC)
 1. `quote(user)` → if `rescuable`, `USDC.approve(RescueBid, maxRepay)`.
 2. `rescue(user, maxRepay, keeperCollateralOut * 99 / 100)`.
 3. Keeper receives aWAVAX (can withdraw WAVAX from Aave).
+
+## FlashRescue
+
+Zero-capital execution wrapper deployed at `0xa1f0cdf04082ba9d7b7cc6767bb24208604b97ac` (Fuji). Allows any keeper with `0 USDC` (AVAX gas only) to execute `RescueBid.rescue()` atomically via Aave V3 `flashLoanSimple` (5 bps fee) and LFJ V2.2 Liquidity Book (`binStep = 25`).
+
+Immutables: `POOL`, `RESCUE_BID`, `LB_ROUTER`, `LB_FACTORY`.
+
+```solidity
+function flashRescue(
+    address user,
+    uint256 maxRepayAmount,
+    uint16 binStep,
+    uint256 minProfit
+) external returns (uint256 profit);
+
+function previewFlashRescue(
+    address user,
+    uint256 maxRepayAmount,
+    uint16 binStep
+) external view returns (
+    bool ok,
+    uint256 borrow,
+    uint256 collOut,
+    uint256 swapOut,
+    uint256 premium,
+    int256 profit
+);
+
+event FlashRescued(
+    address indexed keeper,
+    address indexed user,
+    uint256 borrowed,
+    uint256 repaid,
+    uint256 collateralSold,
+    uint256 debtOut,
+    uint256 premium,
+    uint256 profit
+);
+```
+
+### Keeper flow (`$0 USDC` flash rescue / `pnpm keeper:flash`)
+1. `previewFlashRescue(user, 0, 25)` (`maxRepayAmount = 0` uses the full `quote(user).maxRepay`; `binStep = 25` selects the LFJ V2.2 `(CircleUSDC, WAVAX, binStep=25)` pool).
+2. If `ok == true` and `profit > 0`, call `flashRescue(user, 0, 25, 1)`.
+3. Inside `executeOperation`, `FlashRescue` approves `RescueBid` for `repay`, calls `RescueBid.rescue()`, withdraws seized `aWAVAX` to `WAVAX`, swaps via `LBRouter.swapExactTokensForTokens` (`Version.V2_2`), enforces `balanceOf(debt) >= amount + premium + minProfit`, resets all approvals (`RESCUE_BID`, `LB_ROUTER`, `POOL`) to `0`, and sweeps net USDC profit to the keeper.

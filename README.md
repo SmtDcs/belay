@@ -10,7 +10,7 @@
 |---|---|
 | **Event** | DeFi Hackathon · 4Vision × Team1 Türkiye · 2–5 Dec 2026 · Arkhaus İstanbul |
 | **Challenge / track** | Lending & Yield (secondary: DeFi Infrastructure & Risk) |
-| **Short description** | When an Aave borrower's health factor (HF) drops below 1, liquidators repay up to half the debt and take collateral with a 5% bonus. Belay lets a borrower pre-register a rule; once HF falls below their trigger, any keeper can repay part of the debt and receive collateral plus a small bonus that grows from 0.5% to 2% as HF falls, stopping at the target HF. With `FlashRescue`, keepers execute the entire rescue with **$0 upfront USDC** in one atomic transaction using an Aave V3 `flashLoanSimple` and Avalanche-native **LFJ V2.2 Liquidity Book**. Liquidation-protection tools like DeFi Saver are not available on Avalanche, where Aave V3 holds about $110M of active loans. |
+| **Short description** | When an Aave borrower's health factor (HF) drops below 1, liquidators repay up to half the debt and take collateral with a 5% bonus on Fuji (and 5–9% across Avalanche mainnet markets, e.g. 9% on WAVAX). Belay lets a borrower pre-register a rule; once HF falls below their trigger, any keeper can repay part of the debt and receive collateral plus a small bonus that grows linearly from 0.5% to 2% as HF falls, stopping at the target HF. With `FlashRescue`, keepers execute the entire rescue with **$0 upfront USDC** in one atomic transaction using an Aave V3 `flashLoanSimple` and Avalanche-native **LFJ V2.2 Liquidity Book**. Automated protection tools like DeFi Saver are not available on Avalanche, where Aave V3 holds about $110M of active loans. |
 | **Repository** | https://github.com/SmtDcs/rescuebid |
 | **Live demo** | App: [rescuebid.vercel.app/app](https://rescuebid.vercel.app/app) (live Aave V3 + LFJ V2.2 on Fuji, Core or MetaMask; without a wallet it opens a read-only preview of the real demo borrower). Intro walkthrough: [rescuebid.vercel.app](https://rescuebid.vercel.app) |
 | **Demo video** | TODO: link (2.5 minutes at most) |
@@ -19,7 +19,7 @@
 | **L1 bonus claimed** | No |
 | **Tech stack** | Solidity 0.8.24, Foundry, OpenZeppelin, Aave V3 (Pool + FlashLoanSimple), LFJ V2.2 Liquidity Book, Chainlink (via Aave oracle), Next.js 16, wagmi 3, viem 2 |
 | **Team** | [Samet](#14-team) |
-| **Status** | Working end to end on Fuji: `RescueBid` and `FlashRescue` deployed and Routescan-verified; real standard rescue (HF 1.1026 → 1.4474) and real **$0-capital** flash rescue via LFJ V2.2 (HF 1.0886 → 1.4474, +0.002885 USDC net keeper profit) executed on chain |
+| **Status** | Working end to end on Fuji: `RescueBid` and `FlashRescue` deployed and Routescan-verified; real standard rescue (HF 1.1026 → 1.4474) and real **$0-capital** flash rescue via LFJ V2.2 (HF 1.0886 → 1.4474, +0.002885 USDC profit net of Aave/LFJ/protocol fees and Fuji gas) executed on chain |
 
 ## 2. Event partner technologies
 
@@ -27,9 +27,9 @@
 
 **Did you use the partner's products?** Yes: Avalanche C-Chain (Fuji), Avalanche-native **LFJ V2.2 Liquidity Book** (Fuji `LBFactory` + `LBRouter` discrete-bin pool for zero-capital flash rescues), the Avalanche Builder Console faucet and C/P bridge for test AVAX, and the Avalanche MCP server for docs and lookups. DT Cloud and Boundless were not needed.
 
-**What Avalanche does in this product:** Belay runs on C-Chain directly next to Aave V3 and LFJ V2.2 Liquidity Book. Helicon's ~1.5–2s finality makes tight pre-liquidation auctions viable before HF crosses 1.00, while ~$0.001 C-Chain transaction fees keep small rescues (sub-dollar repayments) net-profitable for keepers. In `FlashRescue`, a keeper starting with 0 USDC atomically borrows Circle USDC via Aave `flashLoanSimple`, rescues the borrower through `RescueBid`, withdraws `WAVAX`, and swaps it through discrete zero-slippage-inside-bin **LFJ V2.2** liquidity (`binStep = 25`, 25 bps base fee) to repay the flash loan and pocket the spread in one C-Chain transaction.
+**What Avalanche does in this product:** Belay fills an active ecosystem gap directly on C-Chain alongside Aave V3 (and Avalanche's Aave V4 deployment) and **LFJ V2.2 Liquidity Book**. In `FlashRescue`, a keeper starting with 0 USDC atomically borrows Circle USDC via Aave `flashLoanSimple`, rescues the borrower through `RescueBid`, withdraws `WAVAX`, and swaps it through discrete **LFJ V2.2** liquidity bins (`binStep = 25`, 25 bps base fee on Fuji; deep mainnet `WAVAX/USDC` `binStep = 10` at 10 bps) to repay the flash loan and pocket the spread in one C-Chain transaction. Avalanche's Granite dynamic sub-second block times and Helicon continuous execution (ACP-194) let tight trigger windows clear before HF crosses 1.00, while `~$0.06` mainnet C-Chain gas (at 1.29M gas, `7.5 nAVAX`, `$6` AVAX) keeps any rescue above `~$10` net-profitable — on a `$10,000` mainnet rescue at 1.25% bonus, a 0-USDC keeper nets `~$82.44` after flash, LFJ, protocol, and gas fees.
 
-**What you would lose on another EVM chain:** First, the active market gap: DeFi Saver's automation covers Ethereum, Arbitrum, Optimism and Base, but not Avalanche (~$110M active Aave V3 borrows, DefiLlama, 3 Dec 2026). Second, on slower or higher-fee chains (like Ethereum L1), sub-dollar pre-liquidation rescues and short trigger windows are priced out by gas fees and block latency. Third, `FlashRescue` composes natively with Avalanche's **LFJ V2.2 Liquidity Book** (`binStep = 25`) rather than generic continuous-curve AMMs.
+**What you would lose on another EVM chain:** First, the underserved market itself: DeFi Saver automates Aave on Ethereum, Arbitrum, Optimism, and Base, leaving Avalanche's ~$110M in Aave V3 borrows unprotected today. Second, `FlashRescue` composes natively with Avalanche's **LFJ V2.2 Liquidity Book** discrete bins rather than generic continuous-curve AMMs. Third, high-gas L1s price out mid-size partial repayments that stay profitable with ~$0.06 C-Chain execution.
 
 | Partner | Product | What it does in your project | How central is it? |
 |---|---|---|---|
@@ -76,37 +76,39 @@ N/A: we run on C-Chain, directly next to the Aave V3 market and LFJ V2.2 Liquidi
 
 - **First commit of the project:** 4 Dec 2026, shortly after 01:00 Istanbul (UTC+3), commit `2b96c5a`; everything in this repo after the three template commits was written after kickoff.
 - **Open-source libraries / starter kits:** [OpenZeppelin Contracts 5.1](https://github.com/OpenZeppelin/openzeppelin-contracts), [forge-std](https://github.com/foundry-rs/forge-std) (`forge init`), [create-next-app](https://nextjs.org/docs/app/api-reference/cli/create-next-app), [wagmi](https://wagmi.sh), [viem](https://viem.sh), [TanStack Query](https://tanstack.com/query).
-- **How you used AI:** Claude Code (Claude Opus 5.5) designed `RescueBid`, co-designed `FlashRescue`, wrote `RescueBid.sol`, the initial deploy/keeper scripts and baseline docs, and ran the initial Fuji deploy. Claude Sonnet 5.5 (High) conducted the independent security audit of `FlashRescue.sol` (`VERDICT: PASS`, 0 High/Medium). Gemini 4 Neon (XHigh/High) performed two security audits of `RescueBid.sol` (fixed in `aa1f880`), co-designed and implemented `FlashRescue.sol`, its Foundry test suite, LFJ V2.2 pool/flash-keeper scripts, frontend `Flash Rescue ($0)` integration, and ran the live zero-capital Fuji demo. Gemini 4 Hydrogen generated the initial Next.js frontend and landing motion architecture. DeepSeek V4.1 Flash drafted the initial `RescueBid` Foundry tests. Grok was used earlier for ecosystem research. The Avalanche MCP server is configured for docs and RPC lookups.
+- **How you used AI:** Claude Code (Claude Opus 5.5) designed `RescueBid`, co-designed `FlashRescue`, wrote `RescueBid.sol`, the initial deploy/keeper scripts and baseline docs, and ran the initial Fuji deploy. Claude Sonnet 5.5 (High) conducted an AI-assisted security review of `FlashRescue.sol` (`VERDICT: PASS`, 0 High/Medium). Gemini 4 Neon (XHigh/High) performed two AI-assisted security reviews of `RescueBid.sol` (fixed in `aa1f880`), co-designed and implemented `FlashRescue.sol`, its Foundry test suite, LFJ V2.2 pool/flash-keeper scripts, frontend `Flash Rescue ($0)` integration, and ran the live zero-capital Fuji demo. Gemini 4 Hydrogen generated the initial Next.js frontend and landing motion architecture. DeepSeek V4.1 Flash drafted the initial `RescueBid` Foundry tests. Grok was used earlier for ecosystem research. The Avalanche MCP server is configured for docs and RPC lookups.
 
 ---
 
 ## 5. Problem
 
-Aave V3 is the largest lending market on Avalanche: about $110M of active loans (DefiLlama, 3 Dec 2026). When a borrower's health factor falls below 1, any liquidator can repay up to 50% of the debt and take collateral worth that amount **plus a 5% bonus** (WAVAX and USDC on Aave Avalanche). The borrower loses 5% on everything repaid, at the worst moment, and often more than was needed to become safe again.
+Aave V3 is a cornerstone lending market on Avalanche (~$110M of active V3 loans, DefiLlama, 3 Dec 2026). When a borrower's health factor falls below 1, any liquidator can repay up to 50% of the debt and take collateral worth that amount **plus a steep liquidation penalty**: **5.0%** on Fuji WAVAX and mainnet WETH.e, and **9.0% on mainnet WAVAX**, **10.0% on sAVAX**, and **6.5% on BTC.b** (live Aave V3 Avalanche PoolDataProvider, 4 Dec 2026). The borrower loses 5–9%+ on everything repaid at the worst moment, and often more than was needed to become safe again.
 
-On other chains borrowers avoid this with automation such as DeFi Saver: a bot deleverages the position before it reaches liquidation. DeFi Saver's automation runs on Ethereum, Arbitrum, Optimism and Base; **it is not available on Avalanche**. An Avalanche Aave borrower today either watches the position 24/7 or accepts the 5% penalty.
+On other chains borrowers avoid this with automation such as DeFi Saver: a bot deleverages the position before it reaches liquidation. DeFi Saver's automation runs on Ethereum, Arbitrum, Optimism and Base; **it is not available on Avalanche**. An Avalanche Aave borrower today either watches the position 24/7 or accepts the liquidation penalty.
 
-Example: 1 WAVAX (≈ $6.1) supplied, 4.8 USDC borrowed at 78% LTV, HF 1.10. A 10% AVAX drop makes the position liquidatable; the liquidator repays ≈ 2.4 USDC and takes ≈ $2.52 of collateral. With Belay, a keeper steps in at HF 1.10, repays ≈ 2.9 USDC for ≈ 1.25% bonus, and the borrower ends at HF 1.45 with the position still open.
+Scaled mainnet example: a borrower with `$10,000` debt near HF 1.00 faces up to a `$450` penalty on a 50% (`$5,000`) WAVAX liquidation (9% bonus). Even if **$10,000** is repaid via Belay at HF 1.10 (`1.25%` bonus) to restore HF 1.45, the total bonus is **$125** (`$112.50` gross to keeper, `$12.50` protocol fee) — saving the borrower **$775** compared to a 9% penalty on that size (or **$375** vs 5%), and a `$0`-USDC keeper nets **~$82.44** after Aave's 5 bps flash fee (`$5.00`), LFJ swap fees (`~$25.00` at 25 bps), and C-Chain gas (`~$0.06`). (On Fuji testnet, `1 WAVAX` prices at `~$6.02` on the testnet AaveOracle, so our live tx repaid `0.39 USDC` for proof of execution; `gasUsed = 1,293,175` cost `<$0.000001` at Fuji gas price.)
 
 ## 6. Solution
 
 1. **The borrower** opens or already has an Aave V3 position (WAVAX collateral, USDC debt), gives Belay's contract (`RescueBid`) a **limited** aWAVAX approval and registers a rule: trigger HF (e.g. 1.20), target HF (e.g. 1.45) and a bonus range (e.g. 0.5%–2%).
-2. **The contract** quotes every registered position. Once HF is below the trigger, `quote()` returns how much debt a keeper may repay so that HF lands at the target, and the bonus for the current HF: it grows linearly from the minimum at the trigger to the maximum at HF 1.00. Anyone can execute the rescue, so the first keeper to call it earns the bonus.
-3. **Any keeper** calls either `RescueBid.rescue()` (with wallet USDC) or **`FlashRescue.flashRescue()` (with $0 upfront USDC)**: `FlashRescue` flash-borrows Circle USDC from Aave V3 (`flashLoanSimple`, 5 bps fee), calls `RescueBid.rescue()`, withdraws the seized `aWAVAX` to `WAVAX`, swaps it to Circle USDC on Avalanche-native **LFJ V2.2 Liquidity Book** (`binStep = 25`, 25 bps base fee), repays the flash loan + fee, and sends the net USDC profit to the keeper in one atomic transaction.
-4. **The result:** the borrower is back at the target HF, paid 0.5–2% instead of 5%, and the position stays open — while keepers need zero capital to compete.
+2. **The contract** quotes every registered position. Once HF is below the trigger, `quote()` returns how much debt a keeper may repay so that HF lands at the target, and the bonus for the current HF: it grows linearly from the minimum at the trigger to the maximum at HF 1.00. Anyone can execute the rescue, so permissionless keepers compete on the linear bonus curve.
+3. **Any keeper** calls either `RescueBid.rescue()` (with wallet USDC) or **`FlashRescue.flashRescue()` (with $0 upfront USDC)**: `FlashRescue` flash-borrows Circle USDC from Aave V3 (`flashLoanSimple`, 5 bps fee), calls `RescueBid.rescue()`, withdraws the seized `aWAVAX` to `WAVAX`, swaps it to Circle USDC on Avalanche-native **LFJ V2.2 Liquidity Book** (`binStep = 25` on Fuji; `binStep = 10` pool `0x864d…16ea` with `~$122k` liquidity on mainnet), repays the flash loan + fee, and sends the net USDC profit to the keeper in one atomic transaction.
+4. **The result:** the borrower is back at the target HF, paid 0.5–2% instead of 5–9%, and the position stays open — while keepers need zero capital to compete.
 
 **What makes it different:**
 - No new wallet, proxy or migration: it works on the borrower's existing Aave V3 position with one approval and one registration. DeFi Saver and Instadapp require moving the position into their smart wallets.
-- **Zero-capital keeper competition:** `FlashRescue` pairs Aave `flashLoanSimple` with LFJ V2.2 Liquidity Book so anyone with only AVAX gas can compete on the inverse Dutch auction bonus curve.
+- **Zero-capital keeper competition:** `FlashRescue` pairs Aave `flashLoanSimple` with LFJ V2.2 Liquidity Book so anyone with only AVAX gas can compete permissionlessly along the linear bonus curve.
 - Zero custody: no user funds stay in `RescueBid` or `FlashRescue` after any call. No admin, no upgrade, no pause.
 
-**Business model:** 10% of every keeper bonus goes to the treasury (`PROTOCOL_FEE_BPS = 1000`, immutable). Next: an Aave V4 adapter and mainnet rollout on Avalanche Aave V3 + LFJ V2.2.
+**Business model & sustainability:** 10% of every keeper bonus goes to the treasury (`PROTOCOL_FEE_BPS = 1000`, immutable — equating to 5–20 bps of rescued debt volume). If Belay protects **$25M–$50M/year** in pre-liquidation repayments across Avalanche Aave V3/V4 (saving borrowers **$1.25M–$3.5M/year** in avoided 5–9% penalties), protocol fees generate **~$30k–$65k/year** with zero token emissions or manual ops. Distribution scales B2B by embedding `register()` into Avalanche lending dashboards and wallets, backed by Avalanche Foundation / Team1 / lending ecosystem grants. Next: Avalanche mainnet rollout (Aave V3 + deep LFJ V2.2 pools) and an Aave V4 Spoke adapter.
 
 ## 7. Demo
 
 ![Belay frontend on rescuebid.vercel.app](docs/assets/rescuebid-app.png)
 
-The demo flow ran on Fuji with real transactions (section 3.2), including both standard USDC rescue (`0x0e79bb…7af2`) and **$0-capital `FlashRescue` (`0x0885d0…8e35`)**. The frontend shows the connected wallet's Aave position and health factor, lets a borrower enable protection with a limited approval, lists registered positions with live `quote()` and `previewFlashRescue()` estimates in the keeper desk (**Flash Rescue ($0)** + **Rescue**), and shows rescue history with `FLASH · $0 CAP` badges and Snowtrace links.
+The demo flow ran on Fuji with real transactions (section 3.2), including both standard USDC rescue (`0x0e79bb…7af2`) and **$0-capital `FlashRescue` (`0x0885d0…8e35`)**. Because Fuji testnet lacked an active Oracle-aligned `(CircleUSDC, WAVAX)` LFJ V2.2 pool, our script transparently emptied the keeper wallet to `0 USDC / 0 WAVAX`, created and seeded a `binStep = 25` LFJ V2.2 pool (`1.40 USDC + 0.04 WAVAX`) at the live oracle price, and executed `flashRescue` cleanly (`+0.002885 USDC` profit, `0/0/0` leftovers).
+
+Because the live demo borrower has already been rescued to HF `1.4474` (above the `1.20` trigger), **Keeper desk** currently displays that borrower in **Standby** with rescue buttons disabled — open **Rescue history** to inspect the confirmed `FLASH · $0 CAP` row (`0x0885d0…8e35`), or open a fresh high-LTV position via `pnpm demo:borrower` to activate **Flash Rescue ($0)** and **Rescue** live.
 
 **How to try it:**
 1. Get test AVAX from https://build.avax.network/console/primary-network/faucet and open an Aave V3 position on Fuji (WAVAX collateral, Circle USDC debt) at a high LTV, or use the script: `cd keeper && pnpm demo:borrower 0.25` (uses your own Fuji-only keys from `.env`).
@@ -150,7 +152,7 @@ flowchart LR
 **Key flows:** In `rescue(user, repayAmount, minCollateralOut)` the contract re-quotes the user, caps the repayment at the quote, pulls the keeper's USDC, calls `Pool.repay(USDC, amount, variable, user)` and uses the amount Aave actually repaid (never the keeper's input) to compute the collateral: repaid value × (1 + bonus) at the Aave oracle prices, rounded down. It pulls that aWAVAX from the borrower in a single `transferFrom` (Aave checks the borrower's HF stays ≥ 1), sends the treasury share, sweeps the rest to the keeper, and finally checks that HF improved and did not overshoot the target.
 
 **Design decisions:**
-- **Repay size from the HF formula.** With collateral C, debt D, weighted threshold LT_w and the collateral's own threshold LT_col, repaying x with bonus b gives HF' = (C·LT_w − x(1+b)·LT_col)/(D − x). RescueBid solves for x at the target HF (aiming 25 bps below it to absorb Aave's rounding) and only allows a rescue while HF > (1+b)·LT_col (0.877 for WAVAX at 2%), so every rescue strictly improves health.
+- **Repay size from the HF formula.** With collateral C, debt D, weighted threshold LT_w and the collateral's own threshold LT_col, repaying x with bonus b gives HF' = (C·LT_w − x(1+b)·LT_col)/(D − x). RescueBid solves for x at the target HF (aiming 25 bps below it to absorb Aave's rounding) and only allows a rescue while HF > (1+b)·LT_col (`0.877` on Fuji WAVAX at `86%` LT; `0.745` on mainnet WAVAX at `73%` LT at 2% bonus), so every rescue strictly improves health.
 - **Keep the borrower's position, not a new wallet.** Aave lets anyone repay on behalf of a user, and aTokens are transferable with an HF check, so a plain approval is enough; no proxy, no migration.
 - **Zero custody, no admin.** Treasury and fee are immutable; there is nothing to pause or upgrade, and nothing to steal from the contract itself.
 
@@ -167,15 +169,15 @@ All tests run on a fork of Avalanche Fuji (`forge test`): **28 Fuji fork tests**
 | Access control (admin, upgrade, pause) | No | Neither `RescueBid` nor `FlashRescue` has an owner, admin functions, or upgradeability; dependencies and fees are immutable | `test_constructor_reverts`, `test_constructorZeroAddressReverts` |
 | Approval draining & leftover dust | Yes | `RescueBid` prices collateral from `actualRepaid`, caps by quote and `maxSeizePerRescue`; `FlashRescue` resets every approval (`RESCUE_BID`, `LB_ROUTER`, `POOL`) to 0 and sweeps all profit/dust to the keeper | `test_repayAmountAboveDebt_capped`, `test_seizeCap_scalesRepayDown`, `test_flashRescue_zeroCapitalHappyPath` |
 | Decimals and rounding | Yes | `Math.mulDiv` everywhere; `FlashRescue` computes swap `amountOutMin` from actual post-rescue `balanceOf(debt)` (covering partial-repay refunds and 1-wei aToken scaled-balance rounding) | `test_rescue_economics`, `test_partialFlashRescue_viaMaxRepayAmount`, `test_partialRepayRefund_fromRescueBidSettledCleanly` |
-| Front-running / MEV / griefing | Yes | HF capped at target + 1%; no partial rescue dead-zone; `minCollateralOut` / `minProfit` slippage guards; inverse Dutch bonus curve rewards faster keepers | `test_partialRescues_noDeadZone`, `test_secondRescue_afterTarget_reverts`, `test_slippage_reverts` |
+| Front-running / MEV / griefing | Yes | HF capped at target + 1%; no partial rescue dead-zone; `minCollateralOut` / `minProfit` slippage guards; linear bonus curve in HF with permissionless zero-capital `FlashRescue` competition | `test_partialRescues_noDeadZone`, `test_secondRescue_afterTarget_reverts`, `test_slippage_reverts` |
 | First-depositor / share inflation (vaults) | No | Belay is not a vault and issues no shares | N/A |
 | E-mode / disabled collateral | Yes | Users in e-mode are refused at `register` and on every quote; `previewFlashRescue` checks Aave reserve active/paused/frozen/flashLoanEnabled flags and liquidity | `_eligible` path, `test_revert_notRescuableUser` |
 
-**Static analysis & audits:**
-- `slither src/RescueBid.sol`: 4 informational results (`arbitrary-send-erc20` on explicit user `aToken` approval, `reentrancy-balance`, two `unused-return` notes), none exploitable.
+**Static analysis & AI-assisted security reviews:**
+- `slither src/RescueBid.sol`: 0 High / 0 Medium; 4 informational findings (`arbitrary-send-erc20` on explicit user `aToken` approval, `reentrancy-balance`, two `unused-return` notes), none exploitable.
 - `slither src/FlashRescue.sol --exclude-dependencies`: 0 High / 0 Medium findings (only benign informational notes on zero-checks, transient telemetry slots, and strict `collBal == 0`).
-- Two independent audits by Gemini 4 Neon on `RescueBid.sol`: 2 high and 3 medium findings, all fixed in `aa1f880`.
-- Independent audit by Claude Sonnet 5.5 (High) on `FlashRescue.sol`: **`VERDICT: PASS`** (0 High/Critical/Medium; 5 LOW — reserve configuration and liquidity checks added to `previewFlashRescue` in `e773399`).
+- Two AI-assisted security reviews by Gemini 4 Neon on `RescueBid.sol`: 2 high and 3 medium findings identified and fixed in `aa1f880`.
+- AI-assisted security review by Claude Sonnet 5.5 (High) on `FlashRescue.sol`: **`VERDICT: PASS`** (0 High/Critical/Medium; 5 LOW — reserve configuration and liquidity checks added to `previewFlashRescue` in `e773399`).
 
 ## 9. Tech stack
 
@@ -229,7 +231,7 @@ cd web && pnpm install && pnpm dev
 ```text
 .
 ├── contracts/            Foundry project
-│   ├── src/RescueBid.sol         core pre-liquidation auction contract
+│   ├── src/RescueBid.sol         core pre-liquidation rescue contract
 │   ├── src/FlashRescue.sol       zero-capital Aave flashLoanSimple + LFJ V2.2 wrapper
 │   ├── src/interfaces/           minimal IAaveV3.sol and ILFJ.sol interfaces
 │   ├── test/                     28 Fuji fork tests (RescueBid, FlashRescue, spikes)
@@ -273,9 +275,9 @@ Nothing is mocked.
 **Answers to the questions judges usually ask**
 - *What is real and what is mocked?* Everything is real: Aave V3 (`flashLoanSimple` + `repay` + `withdraw`), LFJ V2.2 Liquidity Book (`binStep = 25`), Chainlink AVAX/USD and Circle USDC on Fuji. Only the starting HF is set by opening the position at ~78–79% LTV.
 - *Biggest security risk?* The borrower's aWAVAX approval and flash-loan callback spoofing. Mitigated by computing collateral from what Aave actually repaid, per-rescue caps, limited approvals, `nonReentrant` + `_inFlightUser` + `initiator == address(this)` checks, zero custody, and no admin.
-- *Why Avalanche?* Helicon's ~1.5–2s finality enables tight pre-liquidation windows before HF hits 1.00; ~$0.001 C-Chain fees keep sub-dollar rescues net-profitable; `FlashRescue` composes directly with Avalanche-native **LFJ V2.2 Liquidity Book** so keepers need $0 capital; and ~$110M of Avalanche Aave V3 loans have no DeFi Saver automation.
+- *Why Avalanche?* Four concrete reasons: (1) ~$110M of active Aave V3 loans on Avalanche lack DeFi Saver automation; (2) `FlashRescue` composes natively with Avalanche's **LFJ V2.2 Liquidity Book** (`0x864d…16ea` live on mainnet) so zero-capital keepers clear rescues atomically; (3) Granite sub-second blocks + Helicon continuous execution (ACP-194) settle pre-liquidation exits rapidly before HF drops below 1.00; (4) ~$0.06 C-Chain gas at 7.5 nAVAX keeps `$10+` rescues profitable, whereas a `$10k` rescue nets a keeper `~$82.44`.
 - *Isn't this Morpho's pre-liquidation?* Same family of mechanism, proven on Morpho Blue; Aave V3 has nothing equivalent, and Avalanche has no automation either.
-- *Doesn't Aave V4 solve this?* V4's variable bonus applies once liquidation has started (HF < 1); Belay acts before that. Most Avalanche Aave debt is still on V3, and a V4 adapter is next.
+- *Doesn't Aave V4 solve this?* Aave V4 launched its multi-chain Hub-and-Spoke deployment on Avalanche in July 2026, and its variable liquidation penalty still only triggers *below* HF 1.00. Belay prevents reaching HF 1.00 altogether, protects Avalanche's existing Aave V3 liquidity today, and adds an Aave V4 Spoke adapter next.
 
 ## 16. License
 

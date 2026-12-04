@@ -273,57 +273,61 @@ export async function fetchRescueBidLogs(): Promise<RescueBidLogsResult> {
   });
 
   if (isFlashRescueDeployed) {
-    const flashStart =
-      fujiConfig.flashRescueDeployBlock > 0
-        ? BigInt(fujiConfig.flashRescueDeployBlock)
-        : scannedFromBlock;
-    const flashRanges = buildBlockRangesNewestFirst(flashStart, latestBlock);
-    const flashEvent = flashRescueAbi.find(
-      (item) => item.type === "event" && item.name === "FlashRescued",
-    )!;
-    const flashByTx = new Map<string, FlashRescueDetails>();
+    try {
+      const flashStart =
+        fujiConfig.flashRescueDeployBlock > 0
+          ? BigInt(fujiConfig.flashRescueDeployBlock)
+          : scannedFromBlock;
+      const flashRanges = buildBlockRangesNewestFirst(flashStart, latestBlock);
+      const flashEvent = flashRescueAbi.find(
+        (item) => item.type === "event" && item.name === "FlashRescued",
+      )!;
+      const flashByTx = new Map<string, FlashRescueDetails>();
 
-    for (let i = 0; i < flashRanges.length; i += CONCURRENCY) {
-      const batch = flashRanges.slice(i, i + CONCURRENCY);
-      const batchLogs = await Promise.all(
-        batch.map(({ fromBlock, toBlock }) =>
-          logsClient.getLogs({
-            address: fujiConfig.flashRescue,
-            event: flashEvent,
-            fromBlock,
-            toBlock,
-          }),
-        ),
-      );
-      for (const logs of batchLogs) {
-        for (const log of logs) {
-          if (
-            !log.args.keeper ||
-            log.args.borrowed === undefined ||
-            log.args.repaid === undefined ||
-            log.args.collateralSold === undefined ||
-            log.args.debtOut === undefined ||
-            log.args.premium === undefined ||
-            log.args.profit === undefined
-          ) {
-            continue;
+      for (let i = 0; i < flashRanges.length; i += CONCURRENCY) {
+        const batch = flashRanges.slice(i, i + CONCURRENCY);
+        const batchLogs = await Promise.all(
+          batch.map(({ fromBlock, toBlock }) =>
+            logsClient.getLogs({
+              address: fujiConfig.flashRescue,
+              event: flashEvent,
+              fromBlock,
+              toBlock,
+            }),
+          ),
+        );
+        for (const logs of batchLogs) {
+          for (const log of logs) {
+            if (
+              !log.args.keeper ||
+              log.args.borrowed === undefined ||
+              log.args.repaid === undefined ||
+              log.args.collateralSold === undefined ||
+              log.args.debtOut === undefined ||
+              log.args.premium === undefined ||
+              log.args.profit === undefined
+            ) {
+              continue;
+            }
+            flashByTx.set(log.transactionHash.toLowerCase(), {
+              keeper: log.args.keeper,
+              borrowed: log.args.borrowed,
+              repaid: log.args.repaid,
+              collateralSold: log.args.collateralSold,
+              debtOut: log.args.debtOut,
+              premium: log.args.premium,
+              profit: log.args.profit,
+            });
           }
-          flashByTx.set(log.transactionHash.toLowerCase(), {
-            keeper: log.args.keeper,
-            borrowed: log.args.borrowed,
-            repaid: log.args.repaid,
-            collateralSold: log.args.collateralSold,
-            debtOut: log.args.debtOut,
-            premium: log.args.premium,
-            profit: log.args.profit,
-          });
         }
       }
-    }
 
-    for (const entry of rescuesRaw) {
-      const flash = flashByTx.get(entry.transactionHash.toLowerCase());
-      if (flash) entry.flash = flash;
+      for (const entry of rescuesRaw) {
+        const flash = flashByTx.get(entry.transactionHash.toLowerCase());
+        if (flash) entry.flash = flash;
+      }
+    } catch {
+      // Keep RescueBid history and Keeper Desk working even if FlashRescued log scan fails
     }
   }
 

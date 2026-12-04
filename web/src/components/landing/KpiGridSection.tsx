@@ -14,14 +14,14 @@ const COL_ONE: readonly KpiItem[] = [
     detail: "Scales linearly from trigger to HF 1.00",
   },
   {
-    value: "5%",
+    value: "5–9%",
     label: "Aave liquidation penalty avoided",
-    detail: "Standard WAVAX / USDC liquidation bonus",
+    detail: "5% Fuji / WETH.e · 9% Avalanche mainnet WAVAX",
   },
   {
     value: "1.45",
     label: "Fuji health factor after rescue",
-    detail: "Recovered from 1.1026 in one atomic tx",
+    detail: "Recovered from 1.09 with $0 keeper USDC via LFJ V2.2",
   },
 ];
 
@@ -34,7 +34,7 @@ const COL_TWO: readonly KpiItem[] = [
   {
     value: "0",
     label: "Admin keys, proxies, or custody",
-    detail: "Permissionless contract verified on Snowtrace",
+    detail: "Permissionless contracts verified on Snowtrace",
   },
   {
     value: "10%",
@@ -70,7 +70,7 @@ export function KpiGridSection() {
         <div className="self-start space-y-6 lg:sticky lg:top-32 lg:col-span-4">
           <p className="text-[20px] leading-[1.28] tracking-[-0.02em] text-[#2b2b2b] sm:text-[23px]">
             When an Aave position falls below 1.00, liquidators take collateral
-            with a 5% penalty. Belay lets borrowers set a trigger so
+            with a 5–9% penalty. Belay lets borrowers set a trigger so
             permissionless keepers step in earlier at a fraction of the cost.
           </p>
           <div>
