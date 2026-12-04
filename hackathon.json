@@ -12,7 +12,7 @@
   "links": {
     "repository": "https://github.com/SmtDcs/rescuebid",
     "demoVideo": "TODO: public link, 2.5 minutes at most",
-    "liveDemo": "https://rescuebid.vercel.app",
+    "liveDemo": "https://rescuebid.vercel.app/app",
     "pitchDeck": ""
   },
   "network": "fuji",
