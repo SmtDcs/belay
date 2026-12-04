@@ -64,11 +64,11 @@ export function getHealthFactorTone(hf: bigint): HealthTone {
 export function getHealthToneClasses(tone: HealthTone): string {
   switch (tone) {
     case "green":
-      return "text-emerald-400";
+      return "text-emerald-700";
     case "amber":
-      return "text-amber-400";
+      return "text-amber-700";
     case "red":
-      return "text-rose-400";
+      return "text-[#e41613]";
   }
 }
 

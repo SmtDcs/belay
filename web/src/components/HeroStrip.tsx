@@ -14,61 +14,61 @@ export function HeroStrip() {
   });
 
   return (
-    <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-4 sm:p-5">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 px-3.5 py-2.5">
-          <p className="text-[11px] uppercase tracking-wider text-zinc-400">
+    <section className="border border-[#d5d5d5] bg-[#f7f7f7]">
+      <div className="grid grid-cols-2 divide-x divide-y divide-[#d5d5d5] sm:grid-cols-4 sm:divide-y-0">
+        <div className="p-4 sm:p-5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#6e6e6e]">
             Market
           </p>
-          <p className="mt-1 font-mono text-sm font-semibold text-zinc-100">
+          <p className="mt-2 font-mono text-sm font-medium text-[#2b2b2b]">
             WAVAX / USDC
           </p>
         </div>
 
-        <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 px-3.5 py-2.5">
-          <p className="text-[11px] uppercase tracking-wider text-zinc-400">
+        <div className="p-4 sm:p-5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#6e6e6e]">
             AVAX / USD
           </p>
-          <p className="mt-1 font-mono text-sm font-semibold text-zinc-100">
+          <p className="mt-1.5 font-serif text-2xl leading-none tracking-[-0.02em] text-[#2b2b2b] tabular-nums">
             {wavaxPrice !== undefined ? formatUsdBase(wavaxPrice) : "—"}
           </p>
         </div>
 
-        <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 px-3.5 py-2.5">
-          <p className="text-[11px] uppercase tracking-wider text-zinc-400">
+        <div className="p-4 sm:p-5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#6e6e6e]">
             Keeper bonus
           </p>
-          <p className="mt-1 font-mono text-sm font-semibold text-emerald-400">
+          <p className="mt-1.5 font-serif text-2xl leading-none tracking-[-0.02em] text-[#e41613] tabular-nums">
             0.5–2%{" "}
-            <span className="text-[11px] font-normal text-zinc-400">
-              vs 5% Aave liquidation
+            <span className="font-sans text-[11px] font-normal tracking-normal text-[#6e6e6e]">
+              vs 5% Aave liq.
             </span>
           </p>
         </div>
 
-        <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 px-3.5 py-2.5">
-          <p className="text-[11px] uppercase tracking-wider text-zinc-400">
+        <div className="p-4 sm:p-5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#6e6e6e]">
             Contract
           </p>
-          <p className="mt-1 font-mono text-sm font-semibold text-zinc-100">
+          <p className="mt-2 font-mono text-sm font-medium text-[#2b2b2b]">
             {isRescueBidDeployed ? (
               <a
                 href={getAddressUrl(fujiConfig.rescueBid)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline decoration-zinc-700 underline-offset-2 transition hover:text-white"
+                className="inline-flex items-center gap-1 whitespace-nowrap underline decoration-[#d5d5d5] underline-offset-4 transition-colors hover:decoration-[#e41613]"
               >
                 {shortenAddress(fujiConfig.rescueBid)} ↗
               </a>
             ) : (
-              <span className="text-amber-300">Not deployed</span>
+              <span className="text-amber-800">Not deployed</span>
             )}
           </p>
         </div>
       </div>
 
       {!isRescueBidDeployed && (
-        <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-950/30 px-3 py-1.5 text-xs text-amber-200">
+        <p className="border-t border-[#d5d5d5] bg-amber-50 px-4 py-2 text-xs text-amber-900">
           Protection contract is not configured for this network yet. Aave V3
           position and oracle reads remain live on Fuji.
         </p>

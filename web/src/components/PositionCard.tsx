@@ -49,39 +49,37 @@ export function PositionCard() {
   const hfTone = getHealthFactorTone(healthFactor);
 
   return (
-    <section className="flex flex-col justify-between rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-5 sm:p-6">
+    <section className="flex flex-col justify-between border border-[#d5d5d5] bg-white p-5 sm:p-6">
       <div>
         <div className="flex items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-semibold text-zinc-100">
+            <h2 className="text-base font-medium tracking-[-0.02em] text-[#2b2b2b]">
               My position
             </h2>
-            <p className="text-xs text-zinc-400">
-              Aave V3 · Avalanche Fuji
-            </p>
+            <p className="text-xs text-[#6e6e6e]">Aave V3 · Avalanche Fuji</p>
           </div>
           <a
             href="https://app.aave.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-lg border border-zinc-700/80 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-600 hover:bg-zinc-800"
+            className="border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-1.5 text-xs font-medium text-[#2b2b2b] transition-colors hover:border-[#2b2b2b] hover:bg-white"
           >
             Open app.aave.com ↗
           </a>
         </div>
 
         {!isConnected || !address ? (
-          <div className="mt-5 rounded-xl border border-dashed border-zinc-800 bg-zinc-950/60 p-5 text-center">
-            <p className="text-sm text-zinc-300">
+          <div className="mt-5 border border-dashed border-[#d5d5d5] bg-[#f7f7f7] p-6 text-center">
+            <p className="text-sm font-medium text-[#2b2b2b]">
               Connect Core or MetaMask to inspect your Aave V3 Fuji position.
             </p>
-            <p className="mt-1 text-xs text-zinc-500">
+            <p className="mt-1.5 text-xs text-[#6e6e6e]">
               Need a position? Supply WAVAX and borrow USDC on{" "}
               <a
                 href="https://app.aave.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-zinc-300 underline decoration-zinc-600 underline-offset-2 hover:text-white"
+                className="text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-2 hover:decoration-[#e41613]"
               >
                 app.aave.com
               </a>{" "}
@@ -89,79 +87,87 @@ export function PositionCard() {
             </p>
           </div>
         ) : isLoadingPosition ? (
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-3">
             {[0, 1, 2, 3].map((idx) => (
               <div
                 key={idx}
-                className="h-20 animate-pulse rounded-xl border border-zinc-800 bg-zinc-950/60"
+                className="h-24 animate-pulse border border-[#d5d5d5] bg-[#f7f7f7]"
               />
             ))}
           </div>
         ) : isPositionError ? (
-          <div className="mt-5 rounded-xl border border-rose-500/30 bg-rose-950/20 p-4 text-xs text-rose-300">
+          <div className="mt-5 border border-[#e41613]/40 bg-[#e41613]/5 p-4 text-xs text-[#e41613]">
             Could not load Aave V3 account data from Fuji RPC.
           </div>
         ) : (
           <div className="mt-5 space-y-3">
             <div className="grid grid-cols-2 gap-3">
-              <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/70 p-3.5">
-                <p className="text-xs text-zinc-400">Collateral (USD)</p>
-                <p className="mt-1 font-mono text-lg font-semibold text-zinc-100">
+              <div className="border border-[#d5d5d5] bg-[#f7f7f7] p-4">
+                <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#6e6e6e]">
+                  Collateral (USD)
+                </p>
+                <p className="mt-2 font-serif text-3xl leading-none tracking-[-0.02em] text-[#2b2b2b] tabular-nums">
                   {formatUsdBase(totalCollateralBase)}
                 </p>
                 {aWavaxBalance !== undefined && (
-                  <p className="mt-0.5 font-mono text-[11px] text-zinc-500">
+                  <p className="mt-1.5 font-mono text-[11px] text-[#6e6e6e]">
                     {formatTokenAmount(aWavaxBalance, 18, 4)} aWAVAX
                   </p>
                 )}
               </div>
 
-              <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/70 p-3.5">
-                <p className="text-xs text-zinc-400">Debt (USD)</p>
-                <p className="mt-1 font-mono text-lg font-semibold text-zinc-100">
+              <div className="border border-[#d5d5d5] bg-[#f7f7f7] p-4">
+                <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#6e6e6e]">
+                  Debt (USD)
+                </p>
+                <p className="mt-2 font-serif text-3xl leading-none tracking-[-0.02em] text-[#2b2b2b] tabular-nums">
                   {formatUsdBase(totalDebtBase)}
                 </p>
-                <p className="mt-0.5 text-[11px] text-zinc-500">
+                <p className="mt-1.5 text-[11px] text-[#6e6e6e]">
                   Circle USDC reserve
                 </p>
               </div>
 
-              <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/70 p-3.5">
-                <p className="text-xs text-zinc-400">Health factor</p>
+              <div className="border border-[#d5d5d5] bg-[#f7f7f7] p-4">
+                <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#6e6e6e]">
+                  Health factor
+                </p>
                 <p
-                  className={`mt-1 font-mono text-lg font-semibold ${
-                    hasPosition ? getHealthToneClasses(hfTone) : "text-zinc-400"
+                  className={`mt-2 font-serif text-3xl leading-none tracking-[-0.02em] tabular-nums ${
+                    hasPosition ? getHealthToneClasses(hfTone) : "text-[#6e6e6e]"
                   }`}
                 >
                   {hasPosition ? formatHealthFactor(healthFactor) : "—"}
                 </p>
                 {totalDebtBase === 0n && totalCollateralBase > 0n && (
-                  <p className="mt-0.5 text-[11px] text-zinc-500">
+                  <p className="mt-1.5 text-[11px] text-[#6e6e6e]">
                     No active debt
                   </p>
                 )}
               </div>
 
-              <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/70 p-3.5">
-                <p className="text-xs text-zinc-400">Liquidation threshold</p>
-                <p className="mt-1 font-mono text-lg font-semibold text-zinc-100">
+              <div className="border border-[#d5d5d5] bg-[#f7f7f7] p-4">
+                <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#6e6e6e]">
+                  Liquidation threshold
+                </p>
+                <p className="mt-2 font-serif text-3xl leading-none tracking-[-0.02em] text-[#2b2b2b] tabular-nums">
                   {hasPosition ? formatBpsPercent(currentLiqThreshold) : "—"}
                 </p>
-                <p className="mt-0.5 text-[11px] text-zinc-500">
+                <p className="mt-1.5 text-[11px] text-[#6e6e6e]">
                   Aave liquidation penalty: 5%
                 </p>
               </div>
             </div>
 
             {!hasPosition && (
-              <p className="rounded-lg border border-zinc-800 bg-zinc-950/50 px-3 py-2 text-xs text-zinc-400">
+              <p className="border border-[#d5d5d5] bg-[#f7f7f7] px-3.5 py-2.5 text-xs text-[#6e6e6e]">
                 No collateral or debt found for this address on Aave V3 Fuji.
                 Open a WAVAX collateral / USDC debt position on{" "}
                 <a
                   href="https://app.aave.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-zinc-200 underline decoration-zinc-600 underline-offset-2 hover:text-white"
+                  className="text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-2 hover:decoration-[#e41613]"
                 >
                   app.aave.com
                 </a>

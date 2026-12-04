@@ -457,58 +457,60 @@ export function ProtectionCard({
     currentAllowance >= parsedApproval;
 
   return (
-    <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-5 sm:p-6">
+    <section className="border border-[#d5d5d5] bg-white p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-base font-semibold text-zinc-100">Protection</h2>
-          <p className="text-xs text-zinc-400">
+          <h2 className="text-base font-medium tracking-[-0.02em] text-[#2b2b2b]">
+            Protection
+          </h2>
+          <p className="text-xs text-[#6e6e6e]">
             Set trigger, target, and collateral cap.
           </p>
         </div>
         {isRescueBidDeployed && isConnected && currentRule?.active && (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+          <span className="inline-flex items-center gap-1.5 border border-emerald-600/40 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
             Active rule
           </span>
         )}
       </div>
 
       {!isRescueBidDeployed ? (
-        <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-950/20 p-4 text-xs text-amber-200">
+        <div className="mt-4 border border-amber-400 bg-amber-50 p-4 text-xs text-amber-900">
           Protection contract is not configured for this network yet.
         </div>
       ) : (
         <div className="mt-4 space-y-4">
           {isConnected && address && (
-            <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/70 p-3.5 text-xs">
+            <div className="border border-[#d5d5d5] bg-[#f7f7f7] p-3.5 text-xs">
               {isLoadingRule ? (
-                <p className="text-zinc-400">Loading current rule…</p>
+                <p className="text-[#6e6e6e]">Loading current rule…</p>
               ) : currentRule?.active ? (
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                   <div>
-                    <p className="text-zinc-500">Trigger → Target HF</p>
-                    <p className="mt-0.5 font-mono font-medium text-zinc-100">
+                    <p className="text-[#6e6e6e]">Trigger → Target HF</p>
+                    <p className="mt-0.5 font-mono font-medium text-[#2b2b2b]">
                       {formatBpsRatio(currentRule.triggerHFBps)} →{" "}
                       {formatBpsRatio(currentRule.targetHFBps)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-zinc-500">Bonus curve</p>
-                    <p className="mt-0.5 font-mono font-medium text-zinc-100">
+                    <p className="text-[#6e6e6e]">Bonus curve</p>
+                    <p className="mt-0.5 font-mono font-medium text-[#2b2b2b]">
                       {formatBpsPercent(currentRule.minBonusBps)} –{" "}
                       {formatBpsPercent(currentRule.maxBonusBps)}
                     </p>
                   </div>
                   <div>
-                    <p className="text-zinc-500">Max seize / rescue</p>
-                    <p className="mt-0.5 font-mono font-medium text-zinc-100">
+                    <p className="text-[#6e6e6e]">Max seize / rescue</p>
+                    <p className="mt-0.5 font-mono font-medium text-[#2b2b2b]">
                       {formatTokenAmount(currentRule.maxSeizePerRescue, 18, 4)}{" "}
                       aWAVAX
                     </p>
                   </div>
                   <div>
-                    <p className="text-zinc-500">Current allowance</p>
-                    <p className="mt-0.5 font-mono font-medium text-zinc-100">
+                    <p className="text-[#6e6e6e]">Current allowance</p>
+                    <p className="mt-0.5 font-mono font-medium text-[#2b2b2b]">
                       {currentAllowance !== undefined
                         ? `${formatTokenAmount(currentAllowance, 18, 4)} aWAVAX`
                         : "—"}
@@ -517,11 +519,11 @@ export function ProtectionCard({
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-zinc-400">
+                  <span className="text-[#6e6e6e]">
                     No active rescue rule for this wallet.
                   </span>
                   {currentAllowance !== undefined && currentAllowance > 0n && (
-                    <span className="font-mono text-zinc-300">
+                    <span className="font-mono text-[#2b2b2b]">
                       Existing allowance:{" "}
                       {formatTokenAmount(currentAllowance, 18, 4)} aWAVAX
                     </span>
@@ -533,7 +535,9 @@ export function ProtectionCard({
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <label className="block space-y-1">
-              <span className="text-xs text-zinc-400">Trigger HF</span>
+              <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
+                Trigger HF
+              </span>
               <input
                 type="number"
                 step="0.01"
@@ -541,12 +545,14 @@ export function ProtectionCard({
                 max="6.50"
                 value={triggerInput}
                 onChange={(e) => setTriggerInput(e.target.value)}
-                className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-rose-500"
+                className="w-full rounded-none border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-2 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="text-xs text-zinc-400">Target HF</span>
+              <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
+                Target HF
+              </span>
               <input
                 type="number"
                 step="0.01"
@@ -554,12 +560,14 @@ export function ProtectionCard({
                 max="6.50"
                 value={targetInput}
                 onChange={(e) => setTargetInput(e.target.value)}
-                className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-rose-500"
+                className="w-full rounded-none border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-2 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="text-xs text-zinc-400">Min bonus (%)</span>
+              <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
+                Min bonus (%)
+              </span>
               <input
                 type="number"
                 step="0.1"
@@ -567,12 +575,14 @@ export function ProtectionCard({
                 max="10"
                 value={minBonusInput}
                 onChange={(e) => setMinBonusInput(e.target.value)}
-                className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-rose-500"
+                className="w-full rounded-none border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-2 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
               />
             </label>
 
             <label className="block space-y-1">
-              <span className="text-xs text-zinc-400">Max bonus (%)</span>
+              <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
+                Max bonus (%)
+              </span>
               <input
                 type="number"
                 step="0.1"
@@ -580,7 +590,7 @@ export function ProtectionCard({
                 max="10"
                 value={maxBonusInput}
                 onChange={(e) => setMaxBonusInput(e.target.value)}
-                className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-rose-500"
+                className="w-full rounded-none border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-2 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
               />
             </label>
           </div>
@@ -589,7 +599,7 @@ export function ProtectionCard({
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="limited-approval-input"
-                className="text-xs text-zinc-300"
+                className="text-xs font-medium text-[#2b2b2b]"
               >
                 Limited aWAVAX approval &amp; max seize per rescue
               </label>
@@ -597,7 +607,7 @@ export function ProtectionCard({
                 <button
                   type="button"
                   onClick={() => setApprovalEdited(false)}
-                  className="text-xs text-rose-400 hover:text-rose-300"
+                  className="text-xs font-medium text-[#e41613] hover:underline"
                 >
                   Reset to suggested ({suggestedApproval})
                 </button>
@@ -614,13 +624,13 @@ export function ProtectionCard({
                   setApprovalEdited(true);
                   setCustomApprovalInput(e.target.value);
                 }}
-                className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-3 py-2 pr-20 font-mono text-sm text-zinc-100 outline-none focus:border-rose-500"
+                className="w-full rounded-none border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-2 pr-20 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
               />
-              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-xs text-zinc-400">
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#6e6e6e]">
                 aWAVAX
               </span>
             </div>
-            <p className="text-[11px] text-zinc-400">
+            <p className="text-[11px] text-[#6e6e6e]">
               {suggestedApproval
                 ? `Suggested: ${suggestedApproval} aWAVAX (1 full rescue to HF ${targetInput} + 15% buffer${
                     wavaxPrice !== undefined
@@ -628,14 +638,14 @@ export function ProtectionCard({
                       : ""
                   }). `
                 : "Connect with an active Aave debt position for an automatic estimate, or enter a custom cap. "}
-              <span className="text-zinc-500">
-                Capped approval only.
-              </span>
+              <span className="text-[#8a8a8a]">Capped approval only.</span>
             </p>
           </div>
 
           {validationError && (
-            <p className="text-xs text-amber-300">{validationError}</p>
+            <p className="text-xs font-medium text-[#e41613]">
+              {validationError}
+            </p>
           )}
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -643,7 +653,7 @@ export function ProtectionCard({
               type="button"
               onClick={handleApprove}
               disabled={!canTransact || Boolean(validationError) || isBusy}
-              className="rounded-lg border border-zinc-700 bg-zinc-800 px-3.5 py-2 text-xs font-semibold text-zinc-100 transition hover:bg-zinc-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-none border border-[#2b2b2b] bg-white px-4 py-2 text-xs font-medium text-[#2b2b2b] transition-colors hover:bg-[#f2f2f2] disabled:cursor-not-allowed disabled:border-[#d5d5d5] disabled:bg-[#f2f2f2] disabled:text-[#9a9a9a]"
             >
               {hasApprovedEnough
                 ? "1. aWAVAX approved ✓"
@@ -654,7 +664,7 @@ export function ProtectionCard({
               type="button"
               onClick={handleRegister}
               disabled={!canTransact || Boolean(validationError) || isBusy}
-              className="rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
+              className="rounded-none bg-[#2b2b2b] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:text-[#8a8a8a]"
             >
               2. Enable protection
             </button>
@@ -664,7 +674,7 @@ export function ProtectionCard({
                 type="button"
                 onClick={handleDisableAndRevoke}
                 disabled={!canTransact || isBusy}
-                className="rounded-lg border border-rose-500/40 bg-rose-950/30 px-3.5 py-2 text-xs font-medium text-rose-200 transition hover:bg-rose-950/60 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-none border border-[#e41613]/40 bg-[#e41613]/5 px-4 py-2 text-xs font-medium text-[#e41613] transition-colors hover:bg-[#e41613]/10 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Disable + revoke approval
               </button>
@@ -672,12 +682,12 @@ export function ProtectionCard({
           </div>
 
           {!isConnected && (
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-[#6e6e6e]">
               Connect your wallet to approve aWAVAX and enable protection.
             </p>
           )}
           {isWrongChain && (
-            <p className="text-xs text-amber-300">
+            <p className="text-xs font-medium text-amber-800">
               Switch to Avalanche Fuji to submit transactions.
             </p>
           )}

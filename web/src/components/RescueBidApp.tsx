@@ -29,7 +29,7 @@ export function RescueBidApp() {
   }, [refetchLogs]);
 
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex min-h-screen flex-col bg-white text-[#2b2b2b]">
       <Header />
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
         <HeroStrip />

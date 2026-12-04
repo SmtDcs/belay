@@ -10,6 +10,7 @@ import {
 } from "wagmi";
 import { fujiConfig, isRescueBidDeployed } from "@/config/abis";
 import { shortenAddress } from "@/lib/format";
+import { BelayMark } from "@/components/landing/BelayMark";
 
 export function Header() {
   const { address, chainId, isConnected } = useConnection();
@@ -28,56 +29,37 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-20 border-b border-zinc-800/80 bg-[#07090d]/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
-        <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-30 h-[72px] border-b border-[#2b2b2b]/20 bg-white/95 backdrop-blur-sm">
+      <div className="flex h-full w-full items-center justify-between gap-3">
+        <div className="flex h-full items-center gap-4 pl-4 sm:pl-8">
           <Link
             href="/"
-            className="flex items-center gap-3 rounded-lg transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-500"
+            className="group flex items-center gap-2.5 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e41613]"
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-400">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                className="h-4 w-4"
-                aria-hidden="true"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M12 3l7 3v5c0 4.97-3.05 9.15-7 10.5C8.05 20.15 5 15.97 5 11V6l7-3z"
-                />
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  d="M9.5 12.2l1.8 1.8 3.4-3.8"
-                />
-              </svg>
-            </div>
-            <span className="text-lg font-semibold tracking-tight text-zinc-50">
+            <BelayMark className="h-5 w-5 text-[#2b2b2b]" />
+            <span className="text-[15px] font-medium tracking-[-0.03em] text-[#2b2b2b]">
               Belay
             </span>
           </Link>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700/80 bg-zinc-900 px-2.5 py-0.5 text-xs font-medium text-zinc-300">
+
+          <span className="hidden items-center gap-2 border-l border-[#d5d5d5] pl-4 font-mono text-[11px] font-medium uppercase tracking-[0.06em] text-[#6e6e6e] sm:inline-flex">
             <span
               className={`h-1.5 w-1.5 rounded-full ${
                 isWrongChain
-                  ? "bg-amber-400"
+                  ? "bg-amber-600"
                   : isConnected
-                    ? "bg-emerald-400"
-                    : "bg-rose-400"
+                    ? "bg-emerald-600"
+                    : "bg-[#e41613]"
               }`}
             />
             Avalanche Fuji
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex h-full items-stretch">
           {!isRescueBidDeployed && (
-            <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-300">
-              Contract not deployed yet
+            <span className="hidden items-center border-l border-[#d5d5d5] px-4 text-xs font-medium text-amber-800 sm:flex">
+              Contract not configured
             </span>
           )}
 
@@ -86,21 +68,21 @@ export function Header() {
               type="button"
               onClick={() => switchChain.mutate({ chainId: fujiConfig.chainId })}
               disabled={switchChain.isPending}
-              className="rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-xs font-medium text-amber-200 transition hover:bg-amber-500/25 disabled:opacity-50"
+              className="flex h-full items-center border-l border-[#d5d5d5] bg-amber-50 px-4 text-xs font-medium text-amber-900 transition hover:bg-amber-100 disabled:opacity-50"
             >
               {switchChain.isPending ? "Switching…" : "Switch to Fuji"}
             </button>
           )}
 
           {isConnected && address ? (
-            <div className="flex items-center gap-2">
-              <span className="rounded-lg border border-zinc-800 bg-zinc-900/90 px-3 py-1.5 font-mono text-xs text-zinc-200">
+            <div className="flex h-full items-stretch">
+              <span className="flex items-center border-l border-[#d5d5d5] px-4 font-mono text-xs text-[#2b2b2b]">
                 {shortenAddress(address)}
               </span>
               <button
                 type="button"
                 onClick={() => disconnect.mutate()}
-                className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-300 transition hover:border-zinc-600 hover:bg-zinc-800 hover:text-white"
+                className="flex h-full items-center border-l border-[#2b2b2b]/20 bg-[#f7f7f7] px-5 text-xs font-medium text-[#2b2b2b] transition-colors hover:bg-[#e5e5e5]"
               >
                 Disconnect
               </button>
@@ -110,7 +92,7 @@ export function Header() {
               type="button"
               onClick={handleConnect}
               disabled={connect.isPending || connectors.length === 0}
-              className="rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-full items-center justify-center rounded-none bg-[#2b2b2b] px-5 text-[13px] font-medium tracking-[-0.01em] text-white transition-colors duration-300 hover:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:text-[#6e6e6e] sm:px-7"
             >
               {connect.isPending
                 ? "Connecting…"
@@ -123,7 +105,7 @@ export function Header() {
       </div>
 
       {connect.error && (
-        <div className="border-t border-rose-500/20 bg-rose-950/30 px-4 py-1.5 text-center text-xs text-rose-300">
+        <div className="border-t border-[#e41613]/30 bg-[#e41613]/5 px-4 py-1.5 text-center text-xs text-[#e41613]">
           {connect.error.message}
         </div>
       )}

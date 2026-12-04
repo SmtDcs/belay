@@ -1,81 +1,216 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-background: #07090d;
-  --color-foreground: #f4f4f5;
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-background: #ffffff;
+  --color-foreground: #2b2b2b;
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+  --font-mono: var(--font-mono);
+}
+
+:root {
+  --bg: #ffffff;
+  --lightest: #f7f7f7;
+  --lighter: #f2f2f2;
+  --light: #e5e5e5;
+  --medium: #d5d5d5;
+  --muted: #6e6e6e;
+  --dark: #9a9a9a;
+  --ink: #2b2b2b;
+  --accent: #e41613;
+  --border: rgba(43, 43, 43, 0.2);
+  --hairline: #d5d5d5;
+  --expo-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --p2-out: cubic-bezier(0.5, 1, 0.89, 1);
 }
 
 html {
-  color-scheme: dark;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
+  color-scheme: light;
 }
 
 body {
-  background-color: #07090d;
-  color: #f4f4f5;
+  background-color: var(--bg);
+  color: var(--ink);
 }
 
-.hf-slider {
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+/* Editorial underline link matching Tresmares's draw-from-left bar */
+.belay-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--ink);
+  font-weight: 500;
+  padding-bottom: 4px;
+}
+
+.belay-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background-color: currentColor;
+  transform: scaleX(1);
+  transform-origin: left;
+  transition: transform 0.5s var(--expo-out), background-color 0.4s var(--p2-out);
+}
+
+.belay-link:hover::after {
+  background-color: var(--accent);
+}
+
+.belay-link-hover {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding-bottom: 3px;
+}
+
+.belay-link-hover::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background-color: var(--ink);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.5s var(--expo-out);
+}
+
+.belay-link-hover:hover::after,
+.belay-link-hover:focus-visible::after {
+  transform: scaleX(1);
+}
+
+@keyframes belay-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.belay-hero-line {
+  opacity: 0;
+  animation: belay-rise 1s var(--expo-out) forwards;
+}
+
+.belay-hero-line-1 {
+  animation-delay: 40ms;
+}
+
+.belay-hero-line-2 {
+  animation-delay: 140ms;
+}
+
+.belay-hero-line-3 {
+  animation-delay: 240ms;
+}
+
+.belay-hero-fade {
+  opacity: 0;
+  animation: belay-rise 1s var(--expo-out) 320ms forwards;
+}
+
+/* Light architectural slider for the AVAX price drop simulator */
+.belay-slider {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
   cursor: pointer;
 }
 
-.hf-slider:focus {
+.belay-slider:focus {
   outline: none;
 }
 
-.hf-slider::-webkit-slider-runnable-track {
+.belay-slider::-webkit-slider-runnable-track {
   height: 20px;
   background: transparent;
 }
 
-.hf-slider::-webkit-slider-thumb {
+.belay-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 20px;
   height: 20px;
-  border-radius: 9999px;
-  background: #fafafa;
-  border: 2px solid #07090d;
-  box-shadow: 0 0 0 2px rgba(244, 244, 245, 0.35);
-  transition: transform 150ms ease, box-shadow 150ms ease;
+  border-radius: 0;
+  background: #2b2b2b;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px #2b2b2b;
+  transition: transform 0.25s var(--expo-out), background-color 0.25s var(--p2-out),
+    box-shadow 0.25s var(--expo-out);
 }
 
-.hf-slider:focus-visible::-webkit-slider-thumb {
-  box-shadow: 0 0 0 3px #f43f5e;
+.belay-slider:hover::-webkit-slider-thumb {
+  background: #e41613;
+  box-shadow: 0 0 0 1px #e41613;
 }
 
-.hf-slider::-moz-range-track {
+.belay-slider:focus-visible::-webkit-slider-thumb {
+  background: #e41613;
+  box-shadow: 0 0 0 2px #e41613;
+}
+
+.belay-slider::-moz-range-track {
   height: 20px;
   background: transparent;
 }
 
-.hf-slider::-moz-range-thumb {
+.belay-slider::-moz-range-thumb {
   width: 20px;
   height: 20px;
-  border-radius: 9999px;
-  background: #fafafa;
-  border: 2px solid #07090d;
-  box-shadow: 0 0 0 2px rgba(244, 244, 245, 0.35);
-  transition: transform 150ms ease, box-shadow 150ms ease;
+  border-radius: 0;
+  background: #2b2b2b;
+  border: 2px solid #ffffff;
+  box-shadow: 0 0 0 1px #2b2b2b;
+  transition: transform 0.25s var(--expo-out), background-color 0.25s var(--p2-out),
+    box-shadow 0.25s var(--expo-out);
 }
 
-.hf-slider:focus-visible::-moz-range-thumb {
-  box-shadow: 0 0 0 3px #f43f5e;
+.belay-slider:hover::-moz-range-thumb {
+  background: #e41613;
+  box-shadow: 0 0 0 1px #e41613;
+}
+
+.belay-slider:focus-visible::-moz-range-thumb {
+  background: #e41613;
+  box-shadow: 0 0 0 2px #e41613;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hf-slider::-webkit-slider-thumb,
-  .hf-slider::-moz-range-thumb {
+  .belay-hero-line,
+  .belay-hero-fade {
+    opacity: 1;
+    animation: none;
+    transform: none;
+  }
+
+  .belay-link::after,
+  .belay-link-hover::after,
+  .belay-slider::-webkit-slider-thumb,
+  .belay-slider::-moz-range-thumb {
     transition: none;
   }
 }

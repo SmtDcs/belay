@@ -248,19 +248,21 @@ export function KeeperDesk({
   };
 
   return (
-    <section className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-5 sm:p-6">
+    <section className="border border-[#d5d5d5] bg-white p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-semibold text-zinc-100">Keeper desk</h2>
-          <p className="text-xs text-zinc-400">
+          <h2 className="text-base font-medium tracking-[-0.02em] text-[#2b2b2b]">
+            Keeper desk
+          </h2>
+          <p className="text-xs text-[#6e6e6e]">
             Registered positions, quoted live on Fuji
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 text-xs">
-          <div className="rounded-lg border border-zinc-800 bg-zinc-950/80 px-3 py-1.5">
-            <span className="text-zinc-400">Your USDC: </span>
-            <span className="font-mono font-medium text-zinc-100">
+          <div className="border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-1.5">
+            <span className="text-[#6e6e6e]">Your USDC: </span>
+            <span className="font-mono font-medium text-[#2b2b2b]">
               {isConnected && usdcBalance !== undefined
                 ? `${formatTokenAmount(usdcBalance, 6, 2)} USDC`
                 : "—"}
@@ -270,7 +272,7 @@ export function KeeperDesk({
             href="https://faucet.circle.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="rounded-lg border border-zinc-700/80 bg-zinc-900 px-3 py-1.5 font-medium text-zinc-200 transition hover:border-zinc-600 hover:bg-zinc-800"
+            className="border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-1.5 font-medium text-[#2b2b2b] transition-colors hover:border-[#2b2b2b] hover:bg-white"
           >
             Circle USDC Faucet ↗
           </a>
@@ -281,7 +283,7 @@ export function KeeperDesk({
               void refetchQuotes();
             }}
             disabled={!isRescueBidDeployed || isLoadingLogs}
-            className="rounded-lg border border-zinc-700/80 bg-zinc-900 px-3 py-1.5 font-medium text-zinc-200 transition hover:border-zinc-600 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-1.5 font-medium text-[#2b2b2b] transition-colors hover:border-[#2b2b2b] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isLoadingLogs ? "Scanning…" : "Refresh"}
           </button>
@@ -289,11 +291,11 @@ export function KeeperDesk({
       </div>
 
       {!isRescueBidDeployed ? (
-        <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-950/20 p-4 text-xs text-amber-200">
+        <div className="mt-4 border border-amber-400 bg-amber-50 p-4 text-xs text-amber-900">
           Protection contract is not configured for this network yet.
         </div>
       ) : logsError ? (
-        <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-950/20 p-4 text-xs text-rose-300">
+        <div className="mt-4 border border-[#e41613]/40 bg-[#e41613]/5 p-4 text-xs text-[#e41613]">
           Failed to scan Registered events: {parseErrorMessage(logsError)}
         </div>
       ) : isLoadingLogs ? (
@@ -301,14 +303,14 @@ export function KeeperDesk({
           {[0, 1].map((idx) => (
             <div
               key={idx}
-              className="h-14 animate-pulse rounded-xl border border-zinc-800 bg-zinc-950/60"
+              className="h-14 animate-pulse border border-[#d5d5d5] bg-[#f7f7f7]"
             />
           ))}
         </div>
       ) : borrowers.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-dashed border-zinc-800 bg-zinc-950/60 p-6 text-center text-xs text-zinc-400">
+        <div className="mt-4 border border-dashed border-[#d5d5d5] bg-[#f7f7f7] p-6 text-center text-xs text-[#6e6e6e]">
           No active protected borrowers found since block{" "}
-          <span className="font-mono text-zinc-300">
+          <span className="font-mono text-[#2b2b2b]">
             {fujiConfig.deployBlock}
           </span>
           .
@@ -317,19 +319,19 @@ export function KeeperDesk({
         <div className="mt-4 overflow-x-auto">
           <table className="w-full min-w-[720px] border-collapse text-left text-xs">
             <thead>
-              <tr className="border-b border-zinc-800 text-zinc-400">
-                <th className="py-2.5 pr-4 font-medium">Borrower</th>
-                <th className="py-2.5 px-3 font-medium">Health Factor</th>
-                <th className="py-2.5 px-3 font-medium">Status</th>
-                <th className="py-2.5 px-3 font-medium">Bonus</th>
-                <th className="py-2.5 px-3 font-medium">Max Repay (USDC)</th>
-                <th className="py-2.5 px-3 font-medium">
+              <tr className="border-b border-[#d5d5d5] text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
+                <th className="py-2.5 pr-4 font-bold">Borrower</th>
+                <th className="py-2.5 px-3 font-bold">Health Factor</th>
+                <th className="py-2.5 px-3 font-bold">Status</th>
+                <th className="py-2.5 px-3 font-bold">Bonus</th>
+                <th className="py-2.5 px-3 font-bold">Max Repay (USDC)</th>
+                <th className="py-2.5 px-3 font-bold">
                   Keeper Gets (aWAVAX net)
                 </th>
-                <th className="py-2.5 pl-3 text-right font-medium">Action</th>
+                <th className="py-2.5 pl-3 text-right font-bold">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800/70">
+            <tbody className="divide-y divide-[#d5d5d5]">
               {borrowers.map((borrower, index) => {
                 const quoteEntry = quoteResults?.[index];
                 const quote =
@@ -343,63 +345,63 @@ export function KeeperDesk({
                   isBusy && txMeta.targetUser === borrower.user;
 
                 return (
-                  <tr key={borrower.user} className="hover:bg-zinc-900/40">
-                    <td className="py-3 pr-4 whitespace-nowrap">
+                  <tr key={borrower.user} className="hover:bg-[#f7f7f7]">
+                    <td className="py-3.5 pr-4 whitespace-nowrap">
                       <a
                         href={getAddressUrl(borrower.user)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-zinc-200 underline decoration-zinc-700 underline-offset-2 hover:text-white"
+                        className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-2 hover:decoration-[#e41613]"
                       >
                         {shortenAddress(borrower.user)} ↗
                       </a>
-                      <div className="mt-0.5 text-[11px] text-zinc-500">
+                      <div className="mt-0.5 text-[11px] text-[#6e6e6e]">
                         Trigger {Number(borrower.triggerHFBps) / 10000} → Target{" "}
                         {Number(borrower.targetHFBps) / 10000}
                       </div>
                     </td>
 
-                    <td className="py-3 px-3 font-mono font-semibold">
+                    <td className="py-3.5 px-3 font-mono font-semibold whitespace-nowrap">
                       {isLoadingQuotes ? (
-                        <span className="text-zinc-500">…</span>
+                        <span className="text-[#6e6e6e]">…</span>
                       ) : quote ? (
                         <span className={getHealthToneClasses(hfTone)}>
                           {formatHealthFactor(quote.healthFactor)}
                         </span>
                       ) : (
-                        <span className="text-zinc-500">—</span>
+                        <span className="text-[#6e6e6e]">—</span>
                       )}
                     </td>
 
-                    <td className="py-3 px-3">
+                    <td className="py-3.5 px-3 whitespace-nowrap">
                       {isLoadingQuotes ? (
-                        <span className="text-zinc-500">Quoting…</span>
+                        <span className="text-[#6e6e6e]">Quoting…</span>
                       ) : quote?.rescuable ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
+                        <span className="inline-flex items-center border border-[#e41613]/40 bg-[#e41613]/10 px-2 py-0.5 text-[11px] font-medium text-[#e41613]">
                           Rescuable
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-800/80 px-2 py-0.5 text-[11px] text-zinc-400">
+                        <span className="inline-flex items-center border border-[#d5d5d5] bg-[#f7f7f7] px-2 py-0.5 text-[11px] text-[#6e6e6e]">
                           Standby
                         </span>
                       )}
                     </td>
 
-                    <td className="py-3 px-3 font-mono text-zinc-200">
+                    <td className="py-3.5 px-3 font-mono whitespace-nowrap text-[#2b2b2b]">
                       {quote ? formatBpsPercent(quote.bonusBps) : "—"}
                     </td>
 
-                    <td className="py-3 px-3 font-mono text-zinc-200">
+                    <td className="py-3.5 px-3 font-mono whitespace-nowrap text-[#2b2b2b]">
                       {quote ? formatTokenAmount(quote.maxRepay, 6, 2) : "—"}
                     </td>
 
-                    <td className="py-3 px-3 font-mono text-zinc-200">
+                    <td className="py-3.5 px-3 font-mono whitespace-nowrap text-[#2b2b2b]">
                       {quote
                         ? formatTokenAmount(quote.keeperCollateralOut, 18, 4)
                         : "—"}
                     </td>
 
-                    <td className="py-3 pl-3 text-right">
+                    <td className="py-3.5 pl-3 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => quote && handleRescue(borrower.user, quote)}
@@ -419,7 +421,7 @@ export function KeeperDesk({
                                 ? "Position is not currently rescuable"
                                 : "Approve USDC and execute rescue"
                         }
-                        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
+                        className="rounded-none bg-[#e41613] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#c81210] disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:text-[#8a8a8a]"
                       >
                         {isTargetBusy ? "Working…" : "Rescue"}
                       </button>
@@ -433,12 +435,12 @@ export function KeeperDesk({
       )}
 
       {!isConnected && isRescueBidDeployed && borrowers.length > 0 && (
-        <p className="mt-3 text-xs text-zinc-500">
+        <p className="mt-3 text-xs text-[#6e6e6e]">
           Connect a wallet with Fuji test USDC to execute a rescue.
         </p>
       )}
       {isWrongChain && (
-        <p className="mt-3 text-xs text-amber-300">
+        <p className="mt-3 text-xs font-medium text-amber-800">
           Switch to Avalanche Fuji to execute rescues.
         </p>
       )}
