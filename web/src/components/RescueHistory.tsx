@@ -11,7 +11,7 @@ import {
   shortenAddress,
 } from "@/lib/format";
 import { isRescueBidDeployed } from "@/config/abis";
-import { DEMO_BORROWER, DEMO_RESCUE_TX } from "@/config/demo";
+import { DEMO_BORROWER, DEMO_FLASH_RESCUE_TX, DEMO_RESCUE_TX } from "@/config/demo";
 import type { RescuedEventEntry } from "@/lib/logs";
 
 export function RescueHistory({
@@ -21,10 +21,16 @@ export function RescueHistory({
   rescues: RescuedEventEntry[];
   isLoading: boolean;
 }) {
-  const demoRescue = rescues.find(
+  const demoFlash = rescues.find(
     (entry) =>
-      entry.transactionHash.toLowerCase() === DEMO_RESCUE_TX.toLowerCase(),
+      entry.transactionHash.toLowerCase() === DEMO_FLASH_RESCUE_TX.toLowerCase(),
   );
+  const demoRescue =
+    demoFlash ??
+    rescues.find(
+      (entry) =>
+        entry.transactionHash.toLowerCase() === DEMO_RESCUE_TX.toLowerCase(),
+    );
 
   const spotlight = demoRescue
     ? {
@@ -33,13 +39,17 @@ export function RescueHistory({
         hfBefore: formatHealthFactor(demoRescue.hfBefore),
         hfAfter: formatHealthFactor(demoRescue.hfAfter),
         txHash: demoRescue.transactionHash,
+        flashProfit: demoRescue.flash
+          ? formatTokenAmount(demoRescue.flash.profit, 6, 4)
+          : undefined,
       }
     : {
-        repaid: "0.74",
-        bonus: "1.23%",
-        hfBefore: "1.10",
+        repaid: "0.39",
+        bonus: "1.33%",
+        hfBefore: "1.09",
         hfAfter: "1.45",
-        txHash: DEMO_RESCUE_TX,
+        txHash: DEMO_FLASH_RESCUE_TX,
+        flashProfit: "0.0029",
       };
 
   return (
@@ -63,13 +73,25 @@ export function RescueHistory({
             <span className="font-bold uppercase tracking-[0.04em] text-[#e41613]">
               Live example
             </span>{" "}
-            · A keeper repaid{" "}
+            · A keeper{" "}
+            {spotlight.flashProfit ? "with $0 USDC " : ""}
+            repaid{" "}
             <span className="font-mono font-medium">
               {spotlight.repaid} USDC
             </span>{" "}
             of debt and took a{" "}
             <span className="font-mono font-medium">{spotlight.bonus}</span>{" "}
-            bonus. Health factor went from{" "}
+            bonus{spotlight.flashProfit ? (
+              <>
+                {" "}
+                (net profit{" "}
+                <span className="font-mono font-medium text-emerald-700">
+                  +{spotlight.flashProfit} USDC
+                </span>{" "}
+                via Aave flash loan + LFJ V2.2)
+              </>
+            ) : null}
+            . Health factor went from{" "}
             <span className="font-mono font-medium">{spotlight.hfBefore}</span>{" "}
             to{" "}
             <span className="font-mono font-medium">{spotlight.hfAfter}</span>.

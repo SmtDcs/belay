@@ -8,3 +8,6 @@ export const DEMO_KEEPER: Address =
 
 export const DEMO_RESCUE_TX: Hex =
   "0x0e79bb39ec4e29cd00bff2f90cf0358ee161538e381dcdbd452518b7ae757af2";
+
+export const DEMO_FLASH_RESCUE_TX: Hex =
+  "0x0885d07fd2680e216cc14a4cda03504d0d59b4d859abc42af130900284868e35";
