@@ -117,28 +117,38 @@ function smoothstep(e0: number, e1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-const FADE_MARGIN = 0.055;
-
 function getChapterMotion(
   p: number,
   index: number,
-): { weight: number; drift: number } {
+): { weight: number; textWeight: number; drift: number } {
   const [start, end] = CHAPTERS[index].range;
   const center = (start + end) * 0.5;
-  const halfSpan = (end - start) * 0.5 + FADE_MARGIN;
+  const halfSpan = (end - start) * 0.5 + 0.04;
   const drift = Math.max(-1, Math.min(1, (p - center) / halfSpan));
 
+  // Title crossfade (brief graceful overlap)
   let enter = 1;
   if (index > 0) {
-    enter = smoothstep(start - FADE_MARGIN, start + FADE_MARGIN, p);
+    enter = smoothstep(start - 0.025, start + 0.035, p);
   }
   let exit = 1;
   if (index < CHAPTERS.length - 1) {
-    exit = 1 - smoothstep(end - FADE_MARGIN, end + FADE_MARGIN, p);
+    exit = 1 - smoothstep(end - 0.035, end + 0.025, p);
+  }
+
+  // Body & spec sequential fade (zero simultaneous overlap between adjacent chapters)
+  let textEnter = 1;
+  if (index > 0) {
+    textEnter = smoothstep(start + 0.005, start + 0.055, p);
+  }
+  let textExit = 1;
+  if (index < CHAPTERS.length - 1) {
+    textExit = 1 - smoothstep(end - 0.055, end - 0.005, p);
   }
 
   return {
     weight: clamp01(Math.min(enter, exit)),
+    textWeight: clamp01(Math.min(textEnter, textExit)),
     drift,
   };
 }
@@ -377,13 +387,13 @@ export function PinnedShowcase() {
       className="relative z-10 h-[460vh] bg-[#d5d5d5] text-[#2b2b2b] motion-reduce:h-auto"
     >
       {/* Interactive pinned stone-grey stage */}
-      <div className="sticky top-0 flex h-[100dvh] w-full flex-col justify-between overflow-hidden px-5 py-6 sm:px-12 sm:py-10 motion-reduce:hidden">
-        {/* Monumental full-bleed right-edge crimson architectural monoliths */}
+      <div className="sticky top-0 flex h-[100dvh] w-full flex-col justify-between overflow-hidden px-5 pt-[88px] pb-5 sm:px-12 sm:pt-[96px] sm:pb-10 motion-reduce:hidden">
+        {/* Desktop monumental full-bleed right-edge crimson architectural monoliths */}
         <svg
           viewBox="0 0 700 900"
           preserveAspectRatio="none"
           aria-hidden="true"
-          className="pointer-events-none absolute right-0 top-0 z-0 h-full w-[54vw] select-none sm:w-[46vw]"
+          className="pointer-events-none absolute right-0 top-0 z-0 hidden h-full w-[46vw] select-none sm:block"
         >
           {/* Upper architectural crimson peak-gable monolith */}
           <polygon
@@ -395,6 +405,16 @@ export function PinnedShowcase() {
             points={`0,${525 + monoY * 0.55} 340,${350 + monoY * 0.55 + apexRise} 700,${525 + monoY * 0.55} 700,900 0,900`}
             fill="#e41613"
           />
+        </svg>
+
+        {/* Mobile crimson architectural peak-gable band behind bottom specs (zero overlap with telemetry or description) */}
+        <svg
+          viewBox="0 0 400 220"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[176px] w-full select-none sm:hidden"
+        >
+          <polygon points="0,42 200,0 400,42 400,220 0,220" fill="#e41613" />
         </svg>
 
         {/* Top bar: chapter nav + non-wrapping counter */}
@@ -431,12 +451,12 @@ export function PinnedShowcase() {
         </div>
 
         {/* Center stage: Frameless telemetry strip above + giant crossfading mix-blend-multiply display titles */}
-        <div className="relative z-10 my-auto flex w-full flex-col justify-center gap-6 sm:gap-8">
+        <div className="relative z-10 my-auto flex w-full flex-col justify-center gap-4 sm:gap-8">
           <div className="w-full">
             <ContinuousTelemetry p={p} />
           </div>
 
-          <div className="relative h-[160px] w-full sm:h-[270px]">
+          <div className="relative h-[132px] w-full sm:h-[260px]">
             {CHAPTERS.map((ch, idx) => {
               const { weight, drift } = motions[idx];
               const isVisible = weight > 0.01;
@@ -451,7 +471,7 @@ export function PinnedShowcase() {
                   }}
                   className="pointer-events-none absolute inset-0 flex items-center mix-blend-multiply"
                 >
-                  <p className="w-full max-w-[1160px] select-none text-[clamp(3.3rem,10vw,9.4rem)] font-medium leading-[0.80] tracking-[-0.045em] text-[#2b2b2b]">
+                  <p className="w-full max-w-[1160px] select-none text-[clamp(3.1rem,10vw,9.4rem)] font-medium leading-[0.80] tracking-[-0.045em] text-[#2b2b2b]">
                     <span className="block">{ch.line1}</span>
                     <span className="block pl-[18vw] sm:pl-[26vw]">
                       {ch.line2}
@@ -464,25 +484,25 @@ export function PinnedShowcase() {
         </div>
 
         {/* Bottom bar: crossfading description/link (left) and vertical specs (right over crimson monolith) */}
-        <div className="relative z-20 grid grid-cols-1 items-end gap-6 sm:grid-cols-12">
-          <div className="relative min-h-[92px] sm:col-span-6 sm:min-h-[84px]">
+        <div className="relative z-20 grid grid-cols-1 items-end gap-5 sm:grid-cols-12 sm:gap-6">
+          <div className="relative min-h-[104px] sm:col-span-6 sm:min-h-[84px]">
             {CHAPTERS.map((ch, idx) => {
-              const { weight, drift } = motions[idx];
+              const { textWeight, drift } = motions[idx];
               const isDom = idx === activeIdx;
-              const isVisible = weight > 0.01;
+              const isVisible = textWeight > 0.01;
               return (
                 <div
                   key={ch.id}
                   aria-hidden={!isDom}
                   style={{
-                    opacity: weight,
+                    opacity: textWeight,
                     transform: `translate3d(0, ${drift * -14}px, 0)`,
                     visibility: isVisible ? "visible" : "hidden",
                     pointerEvents: isDom ? "auto" : "none",
                   }}
-                  className="absolute inset-x-0 bottom-0 max-w-xs space-y-2.5"
+                  className="absolute inset-x-0 bottom-4 max-w-xs space-y-2.5 sm:bottom-0"
                 >
-                  <p className="text-[13.5px] font-medium leading-[1.35] tracking-[-0.01em] text-[#2b2b2b] sm:text-[14px]">
+                  <p className="text-[13px] font-medium leading-[1.35] tracking-[-0.01em] text-[#2b2b2b] sm:text-[14px]">
                     {ch.description}
                   </p>
                   {ch.external ? (
@@ -508,17 +528,17 @@ export function PinnedShowcase() {
             })}
           </div>
 
-          <div className="relative min-h-[118px] sm:col-span-6 sm:min-h-[156px]">
+          <div className="relative min-h-[104px] sm:col-span-6 sm:min-h-[156px]">
             {CHAPTERS.map((ch, idx) => {
-              const { weight, drift } = motions[idx];
+              const { textWeight, drift } = motions[idx];
               const isDom = idx === activeIdx;
-              const isVisible = weight > 0.01;
+              const isVisible = textWeight > 0.01;
               return (
                 <dl
                   key={ch.id}
                   aria-hidden={!isDom}
                   style={{
-                    opacity: weight,
+                    opacity: textWeight,
                     transform: `translate3d(0, ${drift * -16}px, 0)`,
                     visibility: isVisible ? "visible" : "hidden",
                   }}
@@ -526,10 +546,10 @@ export function PinnedShowcase() {
                 >
                   {ch.specs.map((spec) => (
                     <div key={spec.key}>
-                      <dt className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#2b2b2b]/70 sm:text-white/80">
+                      <dt className="text-[10px] font-bold uppercase tracking-[0.06em] text-white/80">
                         {spec.key}
                       </dt>
-                      <dd className="font-mono text-[12.5px] font-medium text-[#2b2b2b] sm:text-[13px] sm:text-white">
+                      <dd className="font-mono text-[12px] font-medium text-white sm:text-[13px]">
                         {spec.value}
                       </dd>
                     </div>

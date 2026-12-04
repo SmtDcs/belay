@@ -39,7 +39,8 @@ export function SmoothScroll({ children }: { children: ReactNode }) {
       const el = document.querySelector<HTMLElement>(href);
       if (!el) return;
       event.preventDefault();
-      lenis.scrollTo(el, { offset: -72 });
+      const offset = href === "#walkthrough" ? 0 : -72;
+      lenis.scrollTo(el, { offset });
     };
 
     const handleCustomScroll = (event: Event) => {

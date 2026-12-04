@@ -72,12 +72,12 @@ function terrainHeight(x: number, z: number): number {
   const crag = ridged2D(x * 0.16 + 2.3, z * 0.16 - 1.4, 5);
   const fine = ridged2D(x * 0.48 - 4.1, z * 0.48 + 3.2, 3);
 
-  const mainMassif = peakEnv * (7.2 + crag * 4.4) + areteMask * areteFalloff * (2.6 + crag * 1.4);
-  const distantRange = distEnv * (2.9 + crag * 2.8);
-  const leftSpur = leftEnv * (2.6 + crag * 1.9);
-  const baseFloor = 0.3 + fine * 0.45;
+  const mainMassif = peakEnv * (5.5 + crag * 3.4) + areteMask * areteFalloff * (2.2 + crag * 1.2);
+  const distantRange = distEnv * (2.5 + crag * 2.4);
+  const leftSpur = leftEnv * (2.3 + crag * 1.7);
+  const baseFloor = 0.25 + fine * 0.42;
 
-  return baseFloor + mainMassif + distantRange + leftSpur + fine * (0.25 + peakEnv * 0.95);
+  return baseFloor + mainMassif + distantRange + leftSpur + fine * (0.22 + peakEnv * 0.78);
 }
 
 const TERRAIN_VERT = `
