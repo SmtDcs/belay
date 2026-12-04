@@ -29,7 +29,12 @@ export function RescueBidApp() {
     error: logsError,
     refetch: refetchLogs,
   } = useQuery({
-    queryKey: ["rescueBidLogs", fujiConfig.rescueBid, fujiConfig.deployBlock],
+    queryKey: [
+      "rescueBidLogs",
+      fujiConfig.rescueBid,
+      fujiConfig.deployBlock,
+      fujiConfig.flashRescue,
+    ],
     queryFn: () => fetchRescueBidLogs(),
     enabled: isRescueBidDeployed,
   });

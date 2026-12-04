@@ -5,7 +5,11 @@ import { dirname, resolve } from "node:path";
 import { parseAbi } from "viem";
 
 const here = dirname(fileURLToPath(import.meta.url));
-export const deployment = JSON.parse(readFileSync(resolve(here, "../../deployments/fuji.json"), "utf8"));
+const root = resolve(here, "../..");
+export const deployment = JSON.parse(readFileSync(resolve(root, "deployments/fuji.json"), "utf8"));
+
+const flashArtifact = JSON.parse(readFileSync(resolve(root, "contracts/out/FlashRescue.sol/FlashRescue.json"), "utf8"));
+export const flashRescueAbi = flashArtifact.abi;
 
 export const rescueBidAbi = parseAbi([
   "struct Quote { bool rescuable; uint256 healthFactor; uint256 bonusBps; uint256 maxRepay; uint256 keeperCollateralOut; uint256 protocolFee; }",
@@ -25,3 +29,21 @@ export const poolAbi = parseAbi([
 
 export const oracleAbi = parseAbi(["function getAssetPrice(address asset) view returns (uint256)"]);
 export const wavaxAbi = parseAbi(["function deposit() payable"]);
+
+export const lbFactoryAbi = parseAbi([
+  "struct LBPairInformation { uint16 binStep; address LBPair; bool createdByOwner; bool ignoredForRouting; }",
+  "function createLBPair(address tokenX, address tokenY, uint24 activeId, uint16 binStep) returns (address pair)",
+  "function getLBPairInformation(address tokenA, address tokenB, uint256 binStep) view returns (LBPairInformation)",
+]);
+
+export const lbPairAbi = parseAbi([
+  "function getTokenX() view returns (address)",
+  "function getTokenY() view returns (address)",
+  "function getActiveId() view returns (uint24)",
+  "function getBinStep() view returns (uint16)",
+]);
+
+export const lbRouterAbi = parseAbi([
+  "struct LiquidityParameters { address tokenX; address tokenY; uint256 binStep; uint256 amountX; uint256 amountY; uint256 amountXMin; uint256 amountYMin; uint256 activeIdDesired; uint256 idSlippage; int256[] deltaIds; uint256[] distributionX; uint256[] distributionY; address to; address refundTo; uint256 deadline; }",
+  "function addLiquidity(LiquidityParameters liquidityParameters) returns (uint256 amountXAdded, uint256 amountYAdded, uint256 amountXLeft, uint256 amountYLeft, uint256[] depositIds, uint256[] liquidityMinted)",
+]);

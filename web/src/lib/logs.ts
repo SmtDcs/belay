@@ -1,6 +1,12 @@
 import { createPublicClient, http, type Address } from "viem";
 import { avalancheFuji } from "viem/chains";
-import { fujiConfig, isRescueBidDeployed, rescueBidAbi } from "@/config/abis";
+import {
+  flashRescueAbi,
+  fujiConfig,
+  isFlashRescueDeployed,
+  isRescueBidDeployed,
+  rescueBidAbi,
+} from "@/config/abis";
 
 // The official Fuji RPC caps eth_getLogs at 100 blocks; publicnode serves wide ranges, so event scans use it.
 export const LOGS_RPC_URL = "https://avalanche-fuji-c-chain-rpc.publicnode.com";
@@ -22,6 +28,16 @@ export interface ActiveBorrowerEvent {
   transactionHash: `0x${string}`;
 }
 
+export interface FlashRescueDetails {
+  keeper: Address;
+  borrowed: bigint;
+  repaid: bigint;
+  collateralSold: bigint;
+  debtOut: bigint;
+  premium: bigint;
+  profit: bigint;
+}
+
 export interface RescuedEventEntry {
   user: Address;
   keeper: Address;
@@ -35,6 +51,7 @@ export interface RescuedEventEntry {
   blockNumber: bigint;
   logIndex: number;
   transactionHash: `0x${string}`;
+  flash?: FlashRescueDetails;
 }
 
 export interface RescueBidLogsResult {
@@ -254,6 +271,61 @@ export async function fetchRescueBidLogs(): Promise<RescueBidLogsResult> {
     if (a.blockNumber !== b.blockNumber) return a.blockNumber > b.blockNumber ? -1 : 1;
     return b.logIndex - a.logIndex;
   });
+
+  if (isFlashRescueDeployed) {
+    const flashStart =
+      fujiConfig.flashRescueDeployBlock > 0
+        ? BigInt(fujiConfig.flashRescueDeployBlock)
+        : scannedFromBlock;
+    const flashRanges = buildBlockRangesNewestFirst(flashStart, latestBlock);
+    const flashEvent = flashRescueAbi.find(
+      (item) => item.type === "event" && item.name === "FlashRescued",
+    )!;
+    const flashByTx = new Map<string, FlashRescueDetails>();
+
+    for (let i = 0; i < flashRanges.length; i += CONCURRENCY) {
+      const batch = flashRanges.slice(i, i + CONCURRENCY);
+      const batchLogs = await Promise.all(
+        batch.map(({ fromBlock, toBlock }) =>
+          logsClient.getLogs({
+            address: fujiConfig.flashRescue,
+            event: flashEvent,
+            fromBlock,
+            toBlock,
+          }),
+        ),
+      );
+      for (const logs of batchLogs) {
+        for (const log of logs) {
+          if (
+            !log.args.keeper ||
+            log.args.borrowed === undefined ||
+            log.args.repaid === undefined ||
+            log.args.collateralSold === undefined ||
+            log.args.debtOut === undefined ||
+            log.args.premium === undefined ||
+            log.args.profit === undefined
+          ) {
+            continue;
+          }
+          flashByTx.set(log.transactionHash.toLowerCase(), {
+            keeper: log.args.keeper,
+            borrowed: log.args.borrowed,
+            repaid: log.args.repaid,
+            collateralSold: log.args.collateralSold,
+            debtOut: log.args.debtOut,
+            premium: log.args.premium,
+            profit: log.args.profit,
+          });
+        }
+      }
+    }
+
+    for (const entry of rescuesRaw) {
+      const flash = flashByTx.get(entry.transactionHash.toLowerCase());
+      if (flash) entry.flash = flash;
+    }
+  }
 
   return {
     borrowers: activeBorrowers,

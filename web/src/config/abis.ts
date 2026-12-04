@@ -5,6 +5,11 @@ export interface FujiConfig {
   chainId: number;
   rescueBid: Address;
   deployBlock: number;
+  flashRescue: Address;
+  flashRescueDeployBlock: number;
+  lbFactory: Address;
+  lbRouter: Address;
+  defaultBinStep: number;
   pool: Address;
   oracle: Address;
   wavax: Address;
@@ -17,6 +22,11 @@ export const fujiConfig: FujiConfig = {
   chainId: fujiJson.chainId,
   rescueBid: fujiJson.rescueBid as Address,
   deployBlock: fujiJson.deployBlock,
+  flashRescue: (fujiJson.flashRescue ?? zeroAddress) as Address,
+  flashRescueDeployBlock: fujiJson.flashRescueDeployBlock ?? fujiJson.deployBlock,
+  lbFactory: (fujiJson.lbFactory ?? zeroAddress) as Address,
+  lbRouter: (fujiJson.lbRouter ?? zeroAddress) as Address,
+  defaultBinStep: fujiJson.defaultBinStep ?? 25,
   pool: fujiJson.pool as Address,
   oracle: fujiJson.oracle as Address,
   wavax: fujiJson.wavax as Address,
@@ -27,6 +37,9 @@ export const fujiConfig: FujiConfig = {
 
 export const isRescueBidDeployed =
   fujiConfig.rescueBid.toLowerCase() !== zeroAddress.toLowerCase();
+
+export const isFlashRescueDeployed =
+  fujiConfig.flashRescue.toLowerCase() !== zeroAddress.toLowerCase();
 
 export { erc20Abi };
 
@@ -570,4 +583,116 @@ export const aaveOracleAbi = [
     inputs: [{ name: "asset", type: "address" }],
     outputs: [{ name: "", type: "uint256" }],
   },
+] as const;
+
+// Generated from contracts/out/FlashRescue.sol/FlashRescue.json (forge build). Do not edit by hand.
+export const flashRescueAbi = [
+  {
+    "type": "constructor",
+    "inputs": [
+      { "name": "pool", "type": "address", "internalType": "contract IPool" },
+      { "name": "rescueBid", "type": "address", "internalType": "contract RescueBid" },
+      { "name": "lbRouter", "type": "address", "internalType": "contract ILBRouter" }
+    ],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "LB_FACTORY",
+    "inputs": [],
+    "outputs": [{ "name": "", "type": "address", "internalType": "contract ILBFactory" }],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "LB_ROUTER",
+    "inputs": [],
+    "outputs": [{ "name": "", "type": "address", "internalType": "contract ILBRouter" }],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "POOL",
+    "inputs": [],
+    "outputs": [{ "name": "", "type": "address", "internalType": "contract IPool" }],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "RESCUE_BID",
+    "inputs": [],
+    "outputs": [{ "name": "", "type": "address", "internalType": "contract RescueBid" }],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "executeOperation",
+    "inputs": [
+      { "name": "asset", "type": "address", "internalType": "address" },
+      { "name": "amount", "type": "uint256", "internalType": "uint256" },
+      { "name": "premium", "type": "uint256", "internalType": "uint256" },
+      { "name": "initiator", "type": "address", "internalType": "address" },
+      { "name": "params", "type": "bytes", "internalType": "bytes" }
+    ],
+    "outputs": [{ "name": "", "type": "bool", "internalType": "bool" }],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "flashRescue",
+    "inputs": [
+      { "name": "user", "type": "address", "internalType": "address" },
+      { "name": "maxRepayAmount", "type": "uint256", "internalType": "uint256" },
+      { "name": "binStep", "type": "uint16", "internalType": "uint16" },
+      { "name": "minProfit", "type": "uint256", "internalType": "uint256" }
+    ],
+    "outputs": [{ "name": "profit", "type": "uint256", "internalType": "uint256" }],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
+    "name": "previewFlashRescue",
+    "inputs": [
+      { "name": "user", "type": "address", "internalType": "address" },
+      { "name": "maxRepayAmount", "type": "uint256", "internalType": "uint256" },
+      { "name": "binStep", "type": "uint16", "internalType": "uint16" }
+    ],
+    "outputs": [
+      { "name": "ok", "type": "bool", "internalType": "bool" },
+      { "name": "borrow", "type": "uint256", "internalType": "uint256" },
+      { "name": "collOut", "type": "uint256", "internalType": "uint256" },
+      { "name": "swapOut", "type": "uint256", "internalType": "uint256" },
+      { "name": "premium", "type": "uint256", "internalType": "uint256" },
+      { "name": "profit", "type": "int256", "internalType": "int256" }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "event",
+    "name": "FlashRescued",
+    "inputs": [
+      { "name": "keeper", "type": "address", "indexed": true, "internalType": "address" },
+      { "name": "user", "type": "address", "indexed": true, "internalType": "address" },
+      { "name": "borrowed", "type": "uint256", "indexed": false, "internalType": "uint256" },
+      { "name": "repaid", "type": "uint256", "indexed": false, "internalType": "uint256" },
+      { "name": "collateralSold", "type": "uint256", "indexed": false, "internalType": "uint256" },
+      { "name": "debtOut", "type": "uint256", "indexed": false, "internalType": "uint256" },
+      { "name": "premium", "type": "uint256", "indexed": false, "internalType": "uint256" },
+      { "name": "profit", "type": "uint256", "indexed": false, "internalType": "uint256" }
+    ],
+    "anonymous": false
+  },
+  { "type": "error", "name": "InvalidInitiator", "inputs": [] },
+  { "type": "error", "name": "InvalidParams", "inputs": [] },
+  { "type": "error", "name": "NoCollateralReceived", "inputs": [] },
+  { "type": "error", "name": "NotRescuable", "inputs": [] },
+  { "type": "error", "name": "ReentrancyGuardReentrantCall", "inputs": [] },
+  {
+    "type": "error",
+    "name": "SafeERC20FailedOperation",
+    "inputs": [{ "name": "token", "type": "address", "internalType": "address" }]
+  },
+  { "type": "error", "name": "UnauthorizedCallback", "inputs": [] },
+  { "type": "error", "name": "UnexpectedAsset", "inputs": [] },
+  { "type": "error", "name": "Unprofitable", "inputs": [] }
 ] as const;

@@ -12,7 +12,9 @@ import {
 } from "wagmi";
 import {
   erc20Abi,
+  flashRescueAbi,
   fujiConfig,
+  isFlashRescueDeployed,
   isRescueBidDeployed,
   rescueBidAbi,
 } from "@/config/abis";
@@ -37,6 +39,15 @@ interface QuoteStruct {
   maxRepay: bigint;
   keeperCollateralOut: bigint;
   protocolFee: bigint;
+}
+
+interface FlashPreview {
+  ok: boolean;
+  borrow: bigint;
+  collOut: bigint;
+  swapOut: bigint;
+  premium: bigint;
+  profit: bigint;
 }
 
 interface LocalRescueMeta {
@@ -115,6 +126,27 @@ export function KeeperDesk({
       enabled: isRescueBidDeployed && borrowers.length > 0,
     },
   });
+
+  const flashPreviewContracts = useMemo(
+    () =>
+      borrowers.map((b) => ({
+        address: fujiConfig.flashRescue,
+        abi: flashRescueAbi,
+        functionName: "previewFlashRescue" as const,
+        args: [b.user, 0n, fujiConfig.defaultBinStep] as const,
+        chainId: fujiConfig.chainId,
+      })),
+    [borrowers],
+  );
+
+  const { data: flashPreviewResults, refetch: refetchFlashPreviews } =
+    useReadContracts({
+      contracts: flashPreviewContracts,
+      query: {
+        enabled:
+          isRescueBidDeployed && isFlashRescueDeployed && borrowers.length > 0,
+      },
+    });
 
   const receipt = useWaitForTransactionReceipt({
     hash: txHash,
@@ -235,6 +267,7 @@ export function KeeperDesk({
         refetchUsdcBalance(),
         refetchUsdcAllowance(),
         refetchQuotes(),
+        refetchFlashPreviews(),
       ]);
       onRefresh();
     } catch (err) {
@@ -242,6 +275,56 @@ export function KeeperDesk({
         phase: "failed",
         targetUser: user,
         pendingLabel: "Rescue failed",
+        confirmedLabel: "",
+        error: parseErrorMessage(err),
+      });
+    }
+  };
+
+  const handleFlashRescue = async (user: Address) => {
+    if (!canTransact || !isFlashRescueDeployed || !publicClient || !address) {
+      return;
+    }
+    try {
+      setTxHash(undefined);
+      setTxMeta({
+        phase: "simulating",
+        targetUser: user,
+        pendingLabel: `Simulating zero-capital flash rescue for ${shortenAddress(user)} via LFJ V2.2…`,
+        confirmedLabel: `Flash-rescued ${shortenAddress(user)} with $0 capital.`,
+      });
+      const simFlash = await publicClient.simulateContract({
+        address: fujiConfig.flashRescue,
+        abi: flashRescueAbi,
+        functionName: "flashRescue",
+        args: [user, 0n, fujiConfig.defaultBinStep, 1n],
+        account: address,
+      });
+      setTxMeta((prev) => ({
+        ...prev,
+        phase: "awaiting_wallet",
+        pendingLabel: `Confirm flashRescue(${shortenAddress(user)}) in wallet…`,
+      }));
+      const hash = await writeContract.mutateAsync(simFlash.request);
+      setTxHash(hash);
+      setTxMeta((prev) => ({
+        ...prev,
+        phase: "submitted",
+        pendingLabel: `Executing atomic Aave flash loan + LFJ V2.2 swap for ${shortenAddress(user)}…`,
+      }));
+      await publicClient.waitForTransactionReceipt({ hash });
+      await Promise.all([
+        refetchUsdcBalance(),
+        refetchUsdcAllowance(),
+        refetchQuotes(),
+        refetchFlashPreviews(),
+      ]);
+      onRefresh();
+    } catch (err) {
+      setTxMeta({
+        phase: "failed",
+        targetUser: user,
+        pendingLabel: "Flash rescue failed",
         confirmedLabel: "",
         error: parseErrorMessage(err),
       });
@@ -286,6 +369,7 @@ export function KeeperDesk({
             onClick={() => {
               onRefresh();
               void refetchQuotes();
+              void refetchFlashPreviews();
             }}
             disabled={!isRescueBidDeployed || isLoadingLogs}
             className="border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-1.5 font-medium text-[#2b2b2b] transition-colors hover:border-[#2b2b2b] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
@@ -341,6 +425,28 @@ export function KeeperDesk({
                     quoteEntry?.status === "success"
                       ? (quoteEntry.result as QuoteStruct)
                       : undefined;
+                  const flashEntry = flashPreviewResults?.[index];
+                  const flashTuple =
+                    flashEntry?.status === "success"
+                      ? (flashEntry.result as readonly [
+                          boolean,
+                          bigint,
+                          bigint,
+                          bigint,
+                          bigint,
+                          bigint,
+                        ])
+                      : undefined;
+                  const flashPreview: FlashPreview | undefined = flashTuple
+                    ? {
+                        ok: flashTuple[0],
+                        borrow: flashTuple[1],
+                        collOut: flashTuple[2],
+                        swapOut: flashTuple[3],
+                        premium: flashTuple[4],
+                        profit: flashTuple[5],
+                      }
+                    : undefined;
                   const hfTone = quote
                     ? getHealthFactorTone(quote.healthFactor)
                     : "green";
@@ -414,31 +520,69 @@ export function KeeperDesk({
                       </td>
 
                       <td className="py-3.5 pl-3 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            quote && handleRescue(borrower.user, quote)
-                          }
-                          disabled={
-                            !canTransact ||
-                            !quote ||
-                            !quote.rescuable ||
-                            quote.maxRepay === 0n ||
-                            isBusy
-                          }
-                          title={
-                            !isConnected
-                              ? "Connect wallet to rescue"
-                              : isWrongChain
-                                ? "Switch to Avalanche Fuji"
-                                : !quote?.rescuable
-                                  ? "Position is not currently rescuable"
-                                  : "Approve USDC and execute rescue"
-                          }
-                          className="rounded-none bg-[#e41613] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#c81210] disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:text-[#8a8a8a]"
-                        >
-                          {isTargetBusy ? "Working…" : "Rescue"}
-                        </button>
+                        <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                          {isFlashRescueDeployed && (
+                            <div className="flex flex-col items-end">
+                              <button
+                                type="button"
+                                onClick={() => handleFlashRescue(borrower.user)}
+                                disabled={
+                                  !canTransact ||
+                                  !quote?.rescuable ||
+                                  !flashPreview?.ok ||
+                                  isBusy
+                                }
+                                title={
+                                  !isConnected
+                                    ? "Connect wallet (only AVAX gas needed)"
+                                    : isWrongChain
+                                      ? "Switch to Avalanche Fuji"
+                                      : !quote?.rescuable
+                                        ? "Position is not currently rescuable"
+                                        : !flashPreview?.ok
+                                          ? "LFJ V2.2 pool not profitable or not seeded yet"
+                                          : "Execute zero-capital flash rescue via Aave V3 + LFJ V2.2"
+                                }
+                                className="rounded-none border border-[#2b2b2b] bg-[#2b2b2b] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#111111] disabled:cursor-not-allowed disabled:border-[#d5d5d5] disabled:bg-[#f7f7f7] disabled:text-[#8a8a8a]"
+                              >
+                                {isTargetBusy
+                                  ? "Working…"
+                                  : "Flash Rescue ($0)"}
+                              </button>
+                              {quote?.rescuable && flashPreview?.ok && (
+                                <span className="mt-0.5 font-mono text-[10px] text-emerald-700">
+                                  +{formatTokenAmount(flashPreview.profit, 6, 4)}{" "}
+                                  USDC est.
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              quote && handleRescue(borrower.user, quote)
+                            }
+                            disabled={
+                              !canTransact ||
+                              !quote ||
+                              !quote.rescuable ||
+                              quote.maxRepay === 0n ||
+                              isBusy
+                            }
+                            title={
+                              !isConnected
+                                ? "Connect wallet to rescue"
+                                : isWrongChain
+                                  ? "Switch to Avalanche Fuji"
+                                  : !quote?.rescuable
+                                    ? "Position is not currently rescuable"
+                                    : "Approve USDC and execute rescue"
+                            }
+                            className="rounded-none bg-[#e41613] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#c81210] disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:text-[#8a8a8a]"
+                          >
+                            {isTargetBusy ? "Working…" : "Rescue"}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -456,7 +600,9 @@ export function KeeperDesk({
 
       {!isConnected && isRescueBidDeployed && borrowers.length > 0 && (
         <p className="mt-3 text-xs text-[#6e6e6e]">
-          Connect a wallet with Fuji test USDC to execute a rescue.
+          Connect a wallet to execute a rescue: Flash Rescue ($0 USDC) uses an
+          Aave V3 flash loan + LFJ V2.2 swap and needs only AVAX gas; standard
+          Rescue uses wallet USDC.
         </p>
       )}
       {isWrongChain && (

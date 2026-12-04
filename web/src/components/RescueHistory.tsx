@@ -151,21 +151,41 @@ export function RescueHistory({
                       </div>
                     </td>
                     <td className="py-3.5 px-3 font-mono whitespace-nowrap">
-                      <a
-                        href={getAddressUrl(entry.keeper)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 whitespace-nowrap text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-2 hover:decoration-[#e41613]"
-                      >
-                        {shortenAddress(entry.keeper)} ↗
-                      </a>
+                      <div className="flex items-center gap-1.5">
+                        <a
+                          href={getAddressUrl(
+                            entry.flash ? entry.flash.keeper : entry.keeper,
+                          )}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 whitespace-nowrap text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-2 hover:decoration-[#e41613]"
+                        >
+                          {shortenAddress(
+                            entry.flash ? entry.flash.keeper : entry.keeper,
+                          )}{" "}
+                          ↗
+                        </a>
+                        {entry.flash && (
+                          <span className="inline-flex items-center border border-[#2b2b2b] bg-[#2b2b2b] px-1.5 py-0.5 font-sans text-[10px] font-bold uppercase tracking-[0.06em] text-white">
+                            FLASH · $0 CAP
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="py-3.5 px-3 font-mono whitespace-nowrap text-[#2b2b2b]">
                       {formatTokenAmount(entry.repaid, 6, 2)} USDC
                     </td>
                     <td className="py-3.5 px-3 font-mono whitespace-nowrap text-[#2b2b2b]">
-                      {formatTokenAmount(entry.keeperCollateralOut, 18, 4)}{" "}
-                      aWAVAX
+                      <div>
+                        {formatTokenAmount(entry.keeperCollateralOut, 18, 4)}{" "}
+                        aWAVAX
+                      </div>
+                      {entry.flash && (
+                        <div className="mt-0.5 text-[11px] text-emerald-700">
+                          +{formatTokenAmount(entry.flash.profit, 6, 4)} USDC
+                          net profit
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 px-3 font-mono font-medium whitespace-nowrap text-[#e41613]">
                       {formatBpsPercent(entry.bonusBps)}
