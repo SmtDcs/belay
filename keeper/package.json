@@ -4,7 +4,10 @@
   "type": "module",
   "scripts": {
     "keeper": "node src/keeper.mjs",
-    "fund": "node src/fund.mjs"
+    "keeper:watch": "node src/keeper.mjs --watch",
+    "demo:borrower": "node src/demo-borrower.mjs",
+    "fund": "node src/fund.mjs",
+    "deploy:fuji": "node src/deploy.mjs"
   },
   "dependencies": {
     "dotenv": "^18.0.10",

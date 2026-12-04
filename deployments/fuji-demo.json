@@ -1,0 +1,18 @@
+{
+  "network": "fuji",
+  "note": "Real demo run on Avalanche Fuji, 2026-12-04. Borrower opens a live Aave V3 position (0.25 WAVAX collateral, Circle USDC debt at 78% LTV, HF 1.1026), registers a RescueBid rule, and the keeper bot rescues it to HF 1.4474 with a 1.23% bonus.",
+  "borrower": "0x68F94ac1E6c3a7e5D7CeE04B959b97bdb636859A",
+  "keeper": "0xD8fe5648978f45D4960c93EF19863d9F81BbCBA2",
+  "transactions": [
+    { "what": "Deploy RescueBid", "txHash": "0x31613ee3f070cb2c2fea5273947df1c7600a7c33d075d6e7ca140b48b549ca16" },
+    { "what": "Wrap AVAX to WAVAX (borrower)", "txHash": "0x9594fb6a000dfe1243edb9c38485b708dba7895f5fa6f0421f19e4f4684cb3da" },
+    { "what": "Approve WAVAX to Aave (borrower)", "txHash": "0x1cf3951293b0dff0de6e5518b686dc61864daa78b6e02b21f5c177f89c813850" },
+    { "what": "Supply 0.25 WAVAX to Aave V3 (borrower)", "txHash": "0xa55abc9065ffb369bf74def8a9c1d633792216cec86d88b01c852c10e8986e6b" },
+    { "what": "Borrow 1.23387 Circle USDC at 78% LTV, HF 1.1026 (borrower)", "txHash": "0x54bc27e86547ce594571d17666d86dc00303339349adbe9585d9c2b1254e5589" },
+    { "what": "Send part of the borrowed USDC to the keeper", "txHash": "0x973883d49d1f6fde2a4cfa3b94f39841b3ccbc911a8438d62853929a4f4947b5" },
+    { "what": "Limited aWAVAX approval to RescueBid (borrower)", "txHash": "0xa5f5a28c0294082f24d3ee3d9b5b5bdfd0448f9995c328f1a6d7c90b6f18b566" },
+    { "what": "Register rescue rule: trigger 1.20, target 1.45, bonus 0.5-2% (borrower)", "txHash": "0xaabfd08a1a55ba3d6dab1ec90d0149585bd08025daa04dc8a51b8e42d875cdab" },
+    { "what": "Keeper approves USDC to RescueBid", "txHash": "0x54a22796ae6b633d2880b49177b887ad070bede3bdb230f5ee0062cd3c16472a" },
+    { "what": "Keeper rescue: repays 0.737621 USDC, HF 1.1026 -> 1.4474, bonus 1.23%", "txHash": "0x0e79bb39ec4e29cd00bff2f90cf0358ee161538e381dcdbd452518b7ae757af2" }
+  ]
+}
