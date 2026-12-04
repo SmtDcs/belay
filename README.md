@@ -85,7 +85,7 @@ Example: 1 WAVAX (≈ $6.1) supplied, 4.8 USDC borrowed at 78% LTV, HF 1.10. A 1
 ## 6. Solution
 
 1. **The borrower** opens or already has an Aave V3 position (WAVAX collateral, USDC debt), gives Belay's contract (`RescueBid`) a **limited** aWAVAX approval and registers a rule: trigger HF (e.g. 1.20), target HF (e.g. 1.45) and a bonus range (e.g. 0.5%–2%).
-2. **The contract** quotes every registered position. Once HF is below the trigger, `quote()` returns how much debt a keeper may repay so that HF lands at the target, and the bonus for the current HF: it grows linearly from the minimum at the trigger to the maximum at HF 1.00, a reverse Dutch auction among keepers.
+2. **The contract** quotes every registered position. Once HF is below the trigger, `quote()` returns how much debt a keeper may repay so that HF lands at the target, and the bonus for the current HF: it grows linearly from the minimum at the trigger to the maximum at HF 1.00. Anyone can execute the rescue, so the first keeper to call it earns the bonus.
 3. **Any keeper** calls `rescue()`: the contract pulls the keeper's USDC, repays the borrower's Aave debt, takes the equivalent aWAVAX plus bonus from the borrower in one transfer, sends 10% of the bonus to the treasury and the rest to the keeper.
 4. **The result:** the borrower is back at the target HF, paid 0.5–2% instead of 5%, and the position stays open.
 

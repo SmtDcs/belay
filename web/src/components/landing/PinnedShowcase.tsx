@@ -64,18 +64,18 @@ const CHAPTERS: readonly Chapter[] = [
   {
     id: "auction",
     step: "03",
-    tabLabel: "Keeper Auction",
-    kicker: "STAGE 03 · REVERSE DUTCH BID",
-    title: "Keepers bid down the cost",
+    tabLabel: "Keeper Bonus",
+    kicker: "STAGE 03 · RISK-SCALED BONUS",
+    title: "The bonus scales with risk",
     description:
-      "The keeper reward starts at 0.50% at trigger 1.20 and rises linearly toward 2.00% near 1.00. Competing keepers settle early at 1.23%, saving 3.77% versus liquidation.",
+      "The keeper reward starts at 0.50% at trigger 1.20 and rises linearly toward 2.00% near 1.00. At HF 1.1026 it was 1.23%, saving 3.77% versus liquidation.",
     linkLabel: "Open keeper desk",
     linkHref: "/app",
     external: false,
     specs: [
-      { key: "Auction curve", value: "Reverse Dutch" },
+      { key: "Bonus curve", value: "Linear in HF" },
       { key: "Bonus range", value: "0.50% → 2.00%" },
-      { key: "Winning bid", value: "1.23%" },
+      { key: "Bonus at HF 1.1026", value: "1.23%" },
       { key: "Overshoot guard", value: "Target + 1%" },
     ],
   },
@@ -973,8 +973,8 @@ function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
         className="font-mono"
       >
         {locked > 0.5
-          ? "KEEPER 01 WINS AT 1.23%"
-          : `CURRENT BID · ${currentBonus.toFixed(2)}%`}
+          ? "BONUS AT HF 1.1026 · 1.23%"
+          : `CURRENT BONUS · ${currentBonus.toFixed(2)}%`}
       </text>
 
       <HealthFactorGauge hf={1.1026} uid={uid} highlightTone="crimson" />
