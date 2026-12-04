@@ -86,7 +86,7 @@ const CHAPTERS: readonly Chapter[] = [
     kicker: "STAGE 04 · VERIFIED ON FUJI",
     title: "One atomic rescue",
     description:
-      "In a single zero-custody transaction on Avalanche Fuji, the keeper repays 0.737621 USDC, receives bounded aWAVAX + 1.23%, and restores HF from 1.1026 to 1.4474 — or runs with $0 USDC via FlashRescue (Aave flash loan + LFJ V2.2, 0x0885…8e35).",
+      "In one atomic transaction on Fuji, a keeper repays 0.737621 USDC, receives bounded aWAVAX + 1.23%, and restores HF from 1.1026 to 1.4474. Zero-capital keepers run the same rescue via FlashRescue (Aave flash loan + LFJ V2.2, 0x0885…8e35).",
     linkLabel: "View Fuji tx on Snowtrace ↗",
     linkHref: SNOWTRACE_TX_URL,
     external: true,

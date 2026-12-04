@@ -28,7 +28,7 @@ export function LandingFooter() {
           </a>
         </div>
 
-        {/* 36x36 hairline icon tiles matching Tresmares footer */}
+        {/* 36x36 hairline icon tiles */}
         <div className="flex items-center gap-3 pt-4">
           <a
             href="https://github.com/SmtDcs/rescuebid"

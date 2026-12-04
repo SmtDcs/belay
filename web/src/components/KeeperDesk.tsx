@@ -444,8 +444,7 @@ export function KeeperDesk({
               Protected Positions
             </h2>
             <p className="mt-0.5 text-xs text-[#6e6e6e]">
-              Live `quote()` and `previewFlashRescue()` profitability read
-              directly from Fuji.
+              Live rescue quotes and zero-capital flash estimates on Fuji.
             </p>
           </div>
 
@@ -687,11 +686,9 @@ export function KeeperDesk({
             {!isLoadingQuotes && rescuableCount === 0 && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e8e8e8] bg-[#f7f7f7] px-3.5 py-2.5 text-xs">
                 <p className="text-[#555555]">
-                  Demo borrower is safely in{" "}
-                  <span className="font-semibold text-[#2b2b2b]">Standby</span>{" "}
-                  above its 1.20 trigger after our live Fuji rescue. Actions
-                  enable automatically whenever any registered position dips
-                  below trigger.
+                  All registered positions are currently above trigger (Standby).
+                  Actions unlock automatically when a position falls below its
+                  trigger.
                 </p>
                 {onViewHistory && (
                   <button
@@ -699,7 +696,7 @@ export function KeeperDesk({
                     onClick={onViewHistory}
                     className="shrink-0 font-medium text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-4 transition-colors hover:text-[#e41613] hover:decoration-[#e41613]"
                   >
-                    View confirmed rescue →
+                    View last rescue →
                   </button>
                 )}
               </div>
@@ -709,9 +706,8 @@ export function KeeperDesk({
 
         {!isConnected && isRescueBidDeployed && borrowers.length > 0 && (
           <p className="mt-3 text-xs text-[#6e6e6e]">
-            Connect a wallet to execute rescues: Flash Rescue ($0 USDC) uses an
-            Aave V3 flash loan + LFJ V2.2 swap and needs only AVAX gas; standard
-            Rescue uses wallet USDC.
+            Connect a wallet to execute rescues. Flash Rescue needs only AVAX
+            gas; standard Rescue uses wallet USDC.
           </p>
         )}
         {isWrongChain && (

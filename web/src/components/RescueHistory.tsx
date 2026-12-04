@@ -82,7 +82,7 @@ export function RescueHistory({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[#e41613]/30 bg-[#e41613]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#e41613]">
-                Live Fuji Proof · Flash $0 Cap
+                Flash Rescue · $0 Capital
               </span>
               <span className="font-mono text-[11px] text-[#6e6e6e]">
                 Aave V3 FlashLoan → RescueBid → LFJ V2.2
@@ -162,8 +162,7 @@ export function RescueHistory({
               On-Chain Rescue Ledger
             </h2>
             <p className="mt-0.5 text-xs text-[#6e6e6e]">
-              Every rescue executed through Belay, read straight from Fuji
-              contract events.
+              Verified on-chain rescues on Avalanche Fuji.
             </p>
           </div>
 

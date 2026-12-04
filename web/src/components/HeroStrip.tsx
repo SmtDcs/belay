@@ -57,8 +57,8 @@ export function HeroStrip({
 
           {isRescueBidDeployed && (
             <>
-              <span className="hidden h-3.5 w-px bg-[#e5e5e5] md:inline-block" />
-              <div className="flex items-center gap-2.5">
+              <span className="hidden h-3.5 w-px bg-[#e5e5e5] sm:inline-block" />
+              <div className="hidden items-center gap-2.5 sm:flex">
                 <a
                   href={getAddressUrl(fujiConfig.rescueBid)}
                   target="_blank"

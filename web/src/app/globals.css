@@ -46,7 +46,7 @@ html.lenis body {
   overscroll-behavior: contain;
 }
 
-/* Editorial underline link matching Tresmares's draw-from-left bar */
+/* Editorial underline link with draw-from-left hover accent */
 .belay-link {
   position: relative;
   display: inline-flex;

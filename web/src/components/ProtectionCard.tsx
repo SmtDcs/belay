@@ -513,11 +513,6 @@ export function ProtectionCard({
             Keep your existing Aave position. One limited approval, zero custody.
           </p>
         </div>
-        {previewing && (
-          <span className="rounded-full border border-[#e5e5e5] bg-[#fafafa] px-2.5 py-0.5 text-[11px] font-medium text-[#6e6e6e]">
-            Read-only preview
-          </span>
-        )}
       </div>
 
       {!isRescueBidDeployed ? (
@@ -713,8 +708,7 @@ export function ProtectionCard({
               </span>
             </div>
             <p className="text-[11px] text-[#6e6e6e]">
-              Strict on-chain cap &amp; approval limit. Never unlimited; revocable
-              anytime.
+              Limited approval cap. Revocable anytime.
             </p>
           </div>
 

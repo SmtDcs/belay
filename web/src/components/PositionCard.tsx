@@ -178,7 +178,7 @@ export function PositionCard({
             )}
           </div>
           <p className="mt-0.5 text-xs text-[#6e6e6e]">
-            Live collateral, debt &amp; safety margin on Fuji
+            WAVAX collateral · USDC debt
           </p>
         </div>
 

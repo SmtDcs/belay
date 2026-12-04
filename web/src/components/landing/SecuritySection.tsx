@@ -53,7 +53,7 @@ export function SecuritySection() {
           </p>
           <WordFillText
             as="h2"
-            text="No owner, no proxy, no held custody — every rescue is bounded on chain."
+            text="No owner, no proxy, zero custody. Every rescue is bounded on chain."
             className="text-[clamp(1.85rem,3.6vw,3.4rem)] font-medium leading-[1.02] tracking-[-0.04em]"
           />
         </div>
