@@ -1,5 +1,6 @@
 "use client";
 
+import type { Address } from "viem";
 import { useConnection, useReadContract } from "wagmi";
 import { aavePoolAbi, erc20Abi, fujiConfig } from "@/config/abis";
 import {
@@ -11,8 +12,15 @@ import {
   getHealthToneClasses,
 } from "@/lib/format";
 
-export function PositionCard() {
-  const { address, isConnected } = useConnection();
+export function PositionCard({
+  viewAddress,
+  onEnablePreview,
+}: {
+  viewAddress?: Address;
+  onEnablePreview?: () => void;
+}) {
+  const { address } = useConnection();
+  const readAddress = viewAddress ?? address;
 
   const {
     data: accountData,
@@ -22,10 +30,10 @@ export function PositionCard() {
     address: fujiConfig.pool,
     abi: aavePoolAbi,
     functionName: "getUserAccountData",
-    args: address ? [address] : undefined,
+    args: readAddress ? [readAddress] : undefined,
     chainId: fujiConfig.chainId,
     query: {
-      enabled: Boolean(address),
+      enabled: Boolean(readAddress),
     },
   });
 
@@ -33,10 +41,10 @@ export function PositionCard() {
     address: fujiConfig.aWavax,
     abi: erc20Abi,
     functionName: "balanceOf",
-    args: address ? [address] : undefined,
+    args: readAddress ? [readAddress] : undefined,
     chainId: fujiConfig.chainId,
     query: {
-      enabled: Boolean(address),
+      enabled: Boolean(readAddress),
     },
   });
 
@@ -54,7 +62,7 @@ export function PositionCard() {
         <div className="flex items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-medium tracking-[-0.02em] text-[#2b2b2b]">
-              My position
+              Your Aave position
             </h2>
             <p className="text-xs text-[#6e6e6e]">Aave V3 · Avalanche Fuji</p>
           </div>
@@ -68,7 +76,7 @@ export function PositionCard() {
           </a>
         </div>
 
-        {!isConnected || !address ? (
+        {!readAddress ? (
           <div className="mt-5 border border-dashed border-[#d5d5d5] bg-[#f7f7f7] p-6 text-center">
             <p className="text-sm font-medium text-[#2b2b2b]">
               Connect Core or MetaMask to inspect your Aave V3 Fuji position.
@@ -85,6 +93,15 @@ export function PositionCard() {
               </a>{" "}
               (Testnet mode → Avalanche Fuji).
             </p>
+            {onEnablePreview && (
+              <button
+                type="button"
+                onClick={onEnablePreview}
+                className="mt-4 bg-[#2b2b2b] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1a1a1a]"
+              >
+                Preview demo borrower
+              </button>
+            )}
           </div>
         ) : isLoadingPosition ? (
           <div className="mt-5 grid grid-cols-2 gap-3">
@@ -139,11 +156,11 @@ export function PositionCard() {
                 >
                   {hasPosition ? formatHealthFactor(healthFactor) : "—"}
                 </p>
-                {totalDebtBase === 0n && totalCollateralBase > 0n && (
-                  <p className="mt-1.5 text-[11px] text-[#6e6e6e]">
-                    No active debt
-                  </p>
-                )}
+                <p className="mt-1.5 text-[11px] text-[#6e6e6e]">
+                  {totalDebtBase === 0n && totalCollateralBase > 0n
+                    ? "No active debt · Below 1.00 Aave liquidates you."
+                    : "Below 1.00 Aave liquidates you."}
+                </p>
               </div>
 
               <div className="border border-[#d5d5d5] bg-[#f7f7f7] p-4">

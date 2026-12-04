@@ -18,7 +18,7 @@ export function HeroStrip() {
       <div className="grid grid-cols-2 divide-x divide-y divide-[#d5d5d5] sm:grid-cols-4 sm:divide-y-0">
         <div className="p-4 sm:p-5">
           <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#6e6e6e]">
-            Market
+            Protected market
           </p>
           <p className="mt-2 font-mono text-sm font-medium text-[#2b2b2b]">
             WAVAX / USDC
@@ -36,12 +36,12 @@ export function HeroStrip() {
 
         <div className="p-4 sm:p-5">
           <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#6e6e6e]">
-            Keeper bonus
+            Rescue cost
           </p>
           <p className="mt-1.5 font-serif text-2xl leading-none tracking-[-0.02em] text-[#e41613] tabular-nums">
             0.5–2%{" "}
-            <span className="font-sans text-[11px] font-normal tracking-normal text-[#6e6e6e]">
-              vs 5% Aave liq.
+            <span className="mt-1 block font-sans text-[11px] font-normal tracking-normal text-[#6e6e6e] sm:mt-0 sm:inline">
+              vs 5% Aave liquidation
             </span>
           </p>
         </div>

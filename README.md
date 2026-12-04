@@ -12,7 +12,7 @@
 | **Challenge / track** | Lending & Yield (secondary: DeFi Infrastructure & Risk) |
 | **Short description** | When an Aave borrower's health factor (HF) drops below 1, liquidators repay up to half the debt and take collateral with a 5% bonus. Belay lets a borrower pre-register a rule; once HF falls below their trigger, any keeper can repay part of the debt and receive the equivalent collateral plus a small bonus that grows from 0.5% to 2% as HF falls, stopping exactly at the borrower's target HF. Liquidation-protection tools like DeFi Saver are not available on Avalanche, where Aave V3 holds about $110M of active loans. |
 | **Repository** | https://github.com/SmtDcs/rescuebid |
-| **Live demo** | App: [rescuebid.vercel.app/app](https://rescuebid.vercel.app/app) (live Aave V3 on Fuji, Core or MetaMask). Intro walkthrough: [rescuebid.vercel.app](https://rescuebid.vercel.app) |
+| **Live demo** | App: [rescuebid.vercel.app/app](https://rescuebid.vercel.app/app) (live Aave V3 on Fuji, Core or MetaMask; without a wallet it opens a read-only preview of the real demo borrower). Intro walkthrough: [rescuebid.vercel.app](https://rescuebid.vercel.app) |
 | **Demo video** | TODO: link (2.5 minutes at most) |
 | **Pitch deck** | N/A |
 | **Network** | Avalanche Fuji (43113) |
@@ -231,7 +231,7 @@ cd web && pnpm install && pnpm dev
 | Quote (repay size, bonus, keeper payout) | ✅ Working | Live from Aave and the Chainlink price |
 | Keeper rescue against live Aave V3 | ✅ Working | HF 1.1026 → 1.4474 on Fuji |
 | Keeper bot | ✅ Working | `keeper/src/keeper.mjs`, one pass or `--watch` |
-| Frontend | ✅ Working | Intro page at https://rescuebid.vercel.app, app at /app: position, protection, keeper desk, rescue history |
+| Frontend | ✅ Working | Intro page at https://rescuebid.vercel.app, app at /app: position, protection (with presets), keeper desk, rescue history; the no-wallet preview reads the demo borrower's live position and rule from Fuji, nothing is mocked |
 | Multiple collateral / debt assets per rule | 🟡 Partial | One collateral and one debt asset per rule; other collateral in the account is accounted for in the HF math |
 | Aave V4 | ❌ Not started | Planned adapter |
 

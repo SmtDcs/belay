@@ -16,6 +16,7 @@ import {
   isRescueBidDeployed,
   rescueBidAbi,
 } from "@/config/abis";
+import { DEMO_BORROWER } from "@/config/demo";
 import {
   formatBpsPercent,
   formatHealthFactor,
@@ -248,14 +249,18 @@ export function KeeperDesk({
   };
 
   return (
-    <section className="border border-[#d5d5d5] bg-white p-5 sm:p-6">
+    <section
+      id="keeper-desk"
+      className="scroll-mt-24 border border-[#d5d5d5] bg-white p-5 sm:p-6"
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-medium tracking-[-0.02em] text-[#2b2b2b]">
             Keeper desk
           </h2>
           <p className="text-xs text-[#6e6e6e]">
-            Registered positions, quoted live on Fuji
+            For keepers: protected positions and what you would earn rescuing
+            them right now.
           </p>
         </div>
 
@@ -309,129 +314,144 @@ export function KeeperDesk({
         </div>
       ) : borrowers.length === 0 ? (
         <div className="mt-4 border border-dashed border-[#d5d5d5] bg-[#f7f7f7] p-6 text-center text-xs text-[#6e6e6e]">
-          No active protected borrowers found since block{" "}
-          <span className="font-mono text-[#2b2b2b]">
-            {fujiConfig.deployBlock}
-          </span>
-          .
+          No protected positions yet. Once a borrower saves a rule above, it
+          appears here for keepers.
         </div>
       ) : (
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[720px] border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-[#d5d5d5] text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
-                <th className="py-2.5 pr-4 font-bold">Borrower</th>
-                <th className="py-2.5 px-3 font-bold">Health Factor</th>
-                <th className="py-2.5 px-3 font-bold">Status</th>
-                <th className="py-2.5 px-3 font-bold">Bonus</th>
-                <th className="py-2.5 px-3 font-bold">Max Repay (USDC)</th>
-                <th className="py-2.5 px-3 font-bold">
-                  Keeper Gets (aWAVAX net)
-                </th>
-                <th className="py-2.5 pl-3 text-right font-bold">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#d5d5d5]">
-              {borrowers.map((borrower, index) => {
-                const quoteEntry = quoteResults?.[index];
-                const quote =
-                  quoteEntry?.status === "success"
-                    ? (quoteEntry.result as QuoteStruct)
-                    : undefined;
-                const hfTone = quote
-                  ? getHealthFactorTone(quote.healthFactor)
-                  : "green";
-                const isTargetBusy =
-                  isBusy && txMeta.targetUser === borrower.user;
+        <>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[720px] border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#d5d5d5] text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
+                  <th className="py-2.5 pr-4 font-bold">Borrower</th>
+                  <th className="py-2.5 px-3 font-bold">Health Factor</th>
+                  <th className="py-2.5 px-3 font-bold">Status</th>
+                  <th className="py-2.5 px-3 font-bold">Bonus</th>
+                  <th className="py-2.5 px-3 font-bold">You repay (USDC)</th>
+                  <th className="py-2.5 px-3 font-bold">
+                    You receive (aWAVAX, after fee)
+                  </th>
+                  <th className="py-2.5 pl-3 text-right font-bold">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#d5d5d5]">
+                {borrowers.map((borrower, index) => {
+                  const quoteEntry = quoteResults?.[index];
+                  const quote =
+                    quoteEntry?.status === "success"
+                      ? (quoteEntry.result as QuoteStruct)
+                      : undefined;
+                  const hfTone = quote
+                    ? getHealthFactorTone(quote.healthFactor)
+                    : "green";
+                  const isTargetBusy =
+                    isBusy && txMeta.targetUser === borrower.user;
+                  const isDemo =
+                    borrower.user.toLowerCase() === DEMO_BORROWER.toLowerCase();
 
-                return (
-                  <tr key={borrower.user} className="hover:bg-[#f7f7f7]">
-                    <td className="py-3.5 pr-4 whitespace-nowrap">
-                      <a
-                        href={getAddressUrl(borrower.user)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-2 hover:decoration-[#e41613]"
-                      >
-                        {shortenAddress(borrower.user)} ↗
-                      </a>
-                      <div className="mt-0.5 text-[11px] text-[#6e6e6e]">
-                        Trigger {Number(borrower.triggerHFBps) / 10000} → Target{" "}
-                        {Number(borrower.targetHFBps) / 10000}
-                      </div>
-                    </td>
+                  return (
+                    <tr key={borrower.user} className="hover:bg-[#f7f7f7]">
+                      <td className="py-3.5 pr-4 whitespace-nowrap">
+                        <div className="flex items-center gap-1.5">
+                          <a
+                            href={getAddressUrl(borrower.user)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-2 hover:decoration-[#e41613]"
+                          >
+                            {shortenAddress(borrower.user)} ↗
+                          </a>
+                          {isDemo && (
+                            <span className="inline-flex items-center border border-[#d5d5d5] bg-[#f7f7f7] px-1.5 py-0.5 font-sans text-[10px] font-bold uppercase tracking-[0.06em] text-[#6e6e6e]">
+                              DEMO
+                            </span>
+                          )}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-[#6e6e6e]">
+                          Trigger {Number(borrower.triggerHFBps) / 10000} →
+                          Target {Number(borrower.targetHFBps) / 10000}
+                        </div>
+                      </td>
 
-                    <td className="py-3.5 px-3 font-mono font-semibold whitespace-nowrap">
-                      {isLoadingQuotes ? (
-                        <span className="text-[#6e6e6e]">…</span>
-                      ) : quote ? (
-                        <span className={getHealthToneClasses(hfTone)}>
-                          {formatHealthFactor(quote.healthFactor)}
-                        </span>
-                      ) : (
-                        <span className="text-[#6e6e6e]">—</span>
-                      )}
-                    </td>
+                      <td className="py-3.5 px-3 font-mono font-semibold whitespace-nowrap">
+                        {isLoadingQuotes ? (
+                          <span className="text-[#6e6e6e]">…</span>
+                        ) : quote ? (
+                          <span className={getHealthToneClasses(hfTone)}>
+                            {formatHealthFactor(quote.healthFactor)}
+                          </span>
+                        ) : (
+                          <span className="text-[#6e6e6e]">—</span>
+                        )}
+                      </td>
 
-                    <td className="py-3.5 px-3 whitespace-nowrap">
-                      {isLoadingQuotes ? (
-                        <span className="text-[#6e6e6e]">Quoting…</span>
-                      ) : quote?.rescuable ? (
-                        <span className="inline-flex items-center border border-[#e41613]/40 bg-[#e41613]/10 px-2 py-0.5 text-[11px] font-medium text-[#e41613]">
-                          Rescuable
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center border border-[#d5d5d5] bg-[#f7f7f7] px-2 py-0.5 text-[11px] text-[#6e6e6e]">
-                          Standby
-                        </span>
-                      )}
-                    </td>
+                      <td className="py-3.5 px-3 whitespace-nowrap">
+                        {isLoadingQuotes ? (
+                          <span className="text-[#6e6e6e]">Quoting…</span>
+                        ) : quote?.rescuable ? (
+                          <span className="inline-flex items-center border border-[#e41613]/40 bg-[#e41613]/10 px-2 py-0.5 text-[11px] font-medium text-[#e41613]">
+                            Rescuable
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center border border-[#d5d5d5] bg-[#f7f7f7] px-2 py-0.5 text-[11px] text-[#6e6e6e]">
+                            Standby
+                          </span>
+                        )}
+                      </td>
 
-                    <td className="py-3.5 px-3 font-mono whitespace-nowrap text-[#2b2b2b]">
-                      {quote ? formatBpsPercent(quote.bonusBps) : "—"}
-                    </td>
+                      <td className="py-3.5 px-3 font-mono whitespace-nowrap text-[#2b2b2b]">
+                        {quote ? formatBpsPercent(quote.bonusBps) : "—"}
+                      </td>
 
-                    <td className="py-3.5 px-3 font-mono whitespace-nowrap text-[#2b2b2b]">
-                      {quote ? formatTokenAmount(quote.maxRepay, 6, 2) : "—"}
-                    </td>
+                      <td className="py-3.5 px-3 font-mono whitespace-nowrap text-[#2b2b2b]">
+                        {quote ? formatTokenAmount(quote.maxRepay, 6, 2) : "—"}
+                      </td>
 
-                    <td className="py-3.5 px-3 font-mono whitespace-nowrap text-[#2b2b2b]">
-                      {quote
-                        ? formatTokenAmount(quote.keeperCollateralOut, 18, 4)
-                        : "—"}
-                    </td>
+                      <td className="py-3.5 px-3 font-mono whitespace-nowrap text-[#2b2b2b]">
+                        {quote
+                          ? formatTokenAmount(quote.keeperCollateralOut, 18, 4)
+                          : "—"}
+                      </td>
 
-                    <td className="py-3.5 pl-3 text-right whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => quote && handleRescue(borrower.user, quote)}
-                        disabled={
-                          !canTransact ||
-                          !quote ||
-                          !quote.rescuable ||
-                          quote.maxRepay === 0n ||
-                          isBusy
-                        }
-                        title={
-                          !isConnected
-                            ? "Connect wallet to rescue"
-                            : isWrongChain
-                              ? "Switch to Avalanche Fuji"
-                              : !quote?.rescuable
-                                ? "Position is not currently rescuable"
-                                : "Approve USDC and execute rescue"
-                        }
-                        className="rounded-none bg-[#e41613] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#c81210] disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:text-[#8a8a8a]"
-                      >
-                        {isTargetBusy ? "Working…" : "Rescue"}
-                      </button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      <td className="py-3.5 pl-3 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            quote && handleRescue(borrower.user, quote)
+                          }
+                          disabled={
+                            !canTransact ||
+                            !quote ||
+                            !quote.rescuable ||
+                            quote.maxRepay === 0n ||
+                            isBusy
+                          }
+                          title={
+                            !isConnected
+                              ? "Connect wallet to rescue"
+                              : isWrongChain
+                                ? "Switch to Avalanche Fuji"
+                                : !quote?.rescuable
+                                  ? "Position is not currently rescuable"
+                                  : "Approve USDC and execute rescue"
+                          }
+                          className="rounded-none bg-[#e41613] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#c81210] disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:text-[#8a8a8a]"
+                        >
+                          {isTargetBusy ? "Working…" : "Rescue"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <p className="mt-3 text-[11px] text-[#6e6e6e]">
+            Standby: health factor is above the owner&apos;s trigger, nothing to
+            do. Rescuable: below trigger, anyone can rescue for the shown bonus.
+          </p>
+        </>
       )}
 
       {!isConnected && isRescueBidDeployed && borrowers.length > 0 && (

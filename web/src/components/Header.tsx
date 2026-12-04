@@ -92,12 +92,13 @@ export function Header() {
               type="button"
               onClick={handleConnect}
               disabled={connect.isPending || connectors.length === 0}
-              className="flex h-full items-center justify-center rounded-none bg-[#2b2b2b] px-5 text-[13px] font-medium tracking-[-0.01em] text-white transition-colors duration-300 hover:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:text-[#6e6e6e] sm:px-7"
+              title="Optional: you can explore everything read-only first."
+              className="flex h-full items-center justify-center rounded-none bg-[#2b2b2b] px-4 text-[13px] font-medium tracking-[-0.01em] text-white transition-colors duration-300 hover:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:text-[#6e6e6e] sm:px-7"
             >
               {connect.isPending
                 ? "Connecting…"
                 : connectors.length === 0
-                  ? "No Injected Wallet"
+                  ? "Install Core or MetaMask"
                   : "Connect Wallet"}
             </button>
           )}

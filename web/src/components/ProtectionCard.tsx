@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { formatUnits, parseUnits } from "viem";
+import { formatUnits, parseUnits, type Address } from "viem";
 import {
   useConnection,
   usePublicClient,
@@ -39,6 +39,33 @@ const IDLE_META: LocalTxMeta = {
   pendingLabel: "",
   confirmedLabel: "",
 };
+
+const RULE_PRESETS = [
+  {
+    label: "Cautious",
+    trigger: "1.30",
+    target: "1.60",
+    minBonus: "0.5",
+    maxBonus: "1.5",
+    caption: "Rescued early, cheapest bonus.",
+  },
+  {
+    label: "Balanced (demo)",
+    trigger: "1.20",
+    target: "1.45",
+    minBonus: "0.5",
+    maxBonus: "2.0",
+    caption: "The rule used in our live Fuji rescue.",
+  },
+  {
+    label: "Last resort",
+    trigger: "1.08",
+    target: "1.25",
+    minBonus: "1.0",
+    maxBonus: "3.0",
+    caption: "Only steps in just before liquidation.",
+  },
+] as const;
 
 function computeSuggestedApproval(params: {
   totalDebtBase: bigint;
@@ -90,8 +117,12 @@ function computeSuggestedApproval(params: {
 
 export function ProtectionCard({
   onActivityChange,
+  viewAddress,
+  previewing = false,
 }: {
   onActivityChange: () => void;
+  viewAddress?: Address;
+  previewing?: boolean;
 }) {
   const { address, chainId, isConnected } = useConnection();
   const publicClient = usePublicClient({ chainId: fujiConfig.chainId });
@@ -108,16 +139,18 @@ export function ProtectionCard({
   const [txHash, setTxHash] = useState<`0x${string}` | undefined>(undefined);
   const [txMeta, setTxMeta] = useState<LocalTxMeta>(IDLE_META);
 
+  const readAddress = viewAddress ?? address;
   const isWrongChain = isConnected && chainId !== fujiConfig.chainId;
-  const canTransact = isRescueBidDeployed && isConnected && !isWrongChain;
+  const canTransact =
+    isRescueBidDeployed && isConnected && !isWrongChain && !previewing;
 
   const { data: accountData } = useReadContract({
     address: fujiConfig.pool,
     abi: aavePoolAbi,
     functionName: "getUserAccountData",
-    args: address ? [address] : undefined,
+    args: readAddress ? [readAddress] : undefined,
     chainId: fujiConfig.chainId,
-    query: { enabled: Boolean(address) },
+    query: { enabled: Boolean(readAddress) },
   });
 
   const { data: wavaxPrice } = useReadContract({
@@ -136,10 +169,10 @@ export function ProtectionCard({
     address: fujiConfig.rescueBid,
     abi: rescueBidAbi,
     functionName: "getRule",
-    args: address ? [address] : undefined,
+    args: readAddress ? [readAddress] : undefined,
     chainId: fujiConfig.chainId,
     query: {
-      enabled: isRescueBidDeployed && Boolean(address),
+      enabled: isRescueBidDeployed && Boolean(readAddress),
     },
   });
 
@@ -148,10 +181,10 @@ export function ProtectionCard({
       address: fujiConfig.aWavax,
       abi: erc20Abi,
       functionName: "allowance",
-      args: address ? [address, fujiConfig.rescueBid] : undefined,
+      args: readAddress ? [readAddress, fujiConfig.rescueBid] : undefined,
       chainId: fujiConfig.chainId,
       query: {
-        enabled: isRescueBidDeployed && Boolean(address),
+        enabled: isRescueBidDeployed && Boolean(readAddress),
       },
     },
   );
@@ -464,10 +497,10 @@ export function ProtectionCard({
             Protection
           </h2>
           <p className="text-xs text-[#6e6e6e]">
-            Set trigger, target, and collateral cap.
+            Choose when you get rescued and how much it may cost you.
           </p>
         </div>
-        {isRescueBidDeployed && isConnected && currentRule?.active && (
+        {isRescueBidDeployed && Boolean(readAddress) && currentRule?.active && (
           <span className="inline-flex items-center gap-1.5 border border-emerald-600/40 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
             Active rule
@@ -481,7 +514,7 @@ export function ProtectionCard({
         </div>
       ) : (
         <div className="mt-4 space-y-4">
-          {isConnected && address && (
+          {readAddress && (
             <div className="border border-[#d5d5d5] bg-[#f7f7f7] p-3.5 text-xs">
               {isLoadingRule ? (
                 <p className="text-[#6e6e6e]">Loading current rule…</p>
@@ -533,10 +566,61 @@ export function ProtectionCard({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
+              Start from a preset
+            </p>
+            <div className="grid grid-cols-1 divide-y divide-[#d5d5d5] border border-[#d5d5d5] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+              {RULE_PRESETS.map((preset) => {
+                const isActive =
+                  triggerInput.trim() !== "" &&
+                  targetInput.trim() !== "" &&
+                  minBonusInput.trim() !== "" &&
+                  maxBonusInput.trim() !== "" &&
+                  Number(triggerInput) === Number(preset.trigger) &&
+                  Number(targetInput) === Number(preset.target) &&
+                  Number(minBonusInput) === Number(preset.minBonus) &&
+                  Number(maxBonusInput) === Number(preset.maxBonus);
+
+                return (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      setTriggerInput(preset.trigger);
+                      setTargetInput(preset.target);
+                      setMinBonusInput(preset.minBonus);
+                      setMaxBonusInput(preset.maxBonus);
+                    }}
+                    className={`flex flex-col items-start p-2.5 text-left transition-colors ${
+                      isActive
+                        ? "bg-[#2b2b2b] text-white"
+                        : "bg-[#f7f7f7] text-[#2b2b2b] hover:bg-white"
+                    }`}
+                  >
+                    <span className="flex w-full items-center justify-between gap-1.5 text-xs font-medium">
+                      <span>{preset.label}</span>
+                      {isActive && (
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#e41613]" />
+                      )}
+                    </span>
+                    <span
+                      className={`mt-1 text-[11px] leading-snug ${
+                        isActive ? "text-white/75" : "text-[#6e6e6e]"
+                      }`}
+                    >
+                      {preset.caption}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block space-y-1">
               <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
-                Trigger HF
+                Rescue starts at (HF)
               </span>
               <input
                 type="number"
@@ -547,11 +631,15 @@ export function ProtectionCard({
                 onChange={(e) => setTriggerInput(e.target.value)}
                 className="w-full rounded-none border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-2 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
               />
+              <span className="block text-[11px] leading-snug text-[#6e6e6e]">
+                Keepers may act when your health factor drops to this. Aave
+                liquidates at 1.00.
+              </span>
             </label>
 
             <label className="block space-y-1">
               <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
-                Target HF
+                Restore to (HF)
               </span>
               <input
                 type="number"
@@ -562,11 +650,14 @@ export function ProtectionCard({
                 onChange={(e) => setTargetInput(e.target.value)}
                 className="w-full rounded-none border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-2 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
               />
+              <span className="block text-[11px] leading-snug text-[#6e6e6e]">
+                A rescue must bring you back up to about this level.
+              </span>
             </label>
 
             <label className="block space-y-1">
               <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
-                Min bonus (%)
+                Min keeper bonus (%)
               </span>
               <input
                 type="number"
@@ -577,11 +668,14 @@ export function ProtectionCard({
                 onChange={(e) => setMinBonusInput(e.target.value)}
                 className="w-full rounded-none border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-2 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
               />
+              <span className="block text-[11px] leading-snug text-[#6e6e6e]">
+                Paid when a rescue starts right at your trigger.
+              </span>
             </label>
 
             <label className="block space-y-1">
               <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
-                Max bonus (%)
+                Max keeper bonus (%)
               </span>
               <input
                 type="number"
@@ -592,6 +686,10 @@ export function ProtectionCard({
                 onChange={(e) => setMaxBonusInput(e.target.value)}
                 className="w-full rounded-none border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-2 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
               />
+              <span className="block text-[11px] leading-snug text-[#6e6e6e]">
+                Paid if your HF falls close to 1.00. Aave&apos;s liquidation
+                penalty is 5%.
+              </span>
             </label>
           </div>
 
@@ -601,7 +699,7 @@ export function ProtectionCard({
                 htmlFor="limited-approval-input"
                 className="text-xs font-medium text-[#2b2b2b]"
               >
-                Limited aWAVAX approval &amp; max seize per rescue
+                Most aWAVAX a single rescue may take
               </label>
               {suggestedApproval && approvalEdited && (
                 <button
@@ -636,13 +734,16 @@ export function ProtectionCard({
                     wavaxPrice !== undefined
                       ? ` at $${Number(formatUnits(wavaxPrice, 8)).toFixed(2)}/AVAX`
                       : ""
-                  }). `
-                : "Connect with an active Aave debt position for an automatic estimate, or enter a custom cap. "}
-              <span className="text-[#8a8a8a]">Capped approval only.</span>
+                  }).`
+                : "Connect a wallet with an Aave debt position and we'll suggest an amount. Or type your own cap."}
+            </p>
+            <p className="text-[11px] text-[#6e6e6e]">
+              This is also the approval amount. Belay can never move more than
+              this, and you can revoke it to 0 at any time.
             </p>
           </div>
 
-          {(isConnected || approvalEdited) && validationError && (
+          {validationError && (
             <p className="text-xs font-medium text-[#e41613]">
               {validationError}
             </p>
@@ -655,9 +756,9 @@ export function ProtectionCard({
               disabled={!canTransact || Boolean(validationError) || isBusy}
               className="rounded-none border border-[#2b2b2b] bg-white px-4 py-2 text-xs font-medium text-[#2b2b2b] transition-colors hover:bg-[#f2f2f2] disabled:cursor-not-allowed disabled:border-[#d5d5d5] disabled:bg-[#f2f2f2] disabled:text-[#9a9a9a]"
             >
-              {hasApprovedEnough
+              {!previewing && hasApprovedEnough
                 ? "1. aWAVAX approved ✓"
-                : "1. Approve aWAVAX (limited)"}
+                : "1. Approve limited aWAVAX"}
             </button>
 
             <button
@@ -681,9 +782,17 @@ export function ProtectionCard({
             )}
           </div>
 
+          {previewing && (
+            <p className="text-xs text-[#6e6e6e]">
+              Read-only preview. These are the demo borrower&apos;s settings,
+              read live from the contract.
+            </p>
+          )}
+
           {!isConnected && (
             <p className="text-xs text-[#6e6e6e]">
-              Connect your wallet to approve aWAVAX and enable protection.
+              Connect a wallet (top right) to save this rule on Fuji. The two
+              buttons send two transactions: a limited approval, then the rule.
             </p>
           )}
           {isWrongChain && (
