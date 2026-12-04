@@ -14,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "RescueBid · Pre-liquidation rescue for Aave on Avalanche",
+  title: "Belay · Pre-liquidation protection for Aave on Avalanche",
   description:
-    "Pre-liquidation protection and keeper auction for Aave V3 borrowers on Avalanche Fuji.",
+    "Pre-liquidation rescue for Aave V3 borrowers on Avalanche Fuji.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

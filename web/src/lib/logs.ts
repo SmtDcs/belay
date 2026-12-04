@@ -1,4 +1,4 @@
-import { createPublicClient, http, type Address, type PublicClient } from "viem";
+import { createPublicClient, http, type Address } from "viem";
 import { avalancheFuji } from "viem/chains";
 import { fujiConfig, isRescueBidDeployed, rescueBidAbi } from "@/config/abis";
 
@@ -76,9 +76,7 @@ function isAfter(
   return aIndex > bIndex;
 }
 
-export async function fetchRescueBidLogs(
-  publicClient: PublicClient,
-): Promise<RescueBidLogsResult> {
+export async function fetchRescueBidLogs(): Promise<RescueBidLogsResult> {
   if (!isRescueBidDeployed) {
     return {
       borrowers: [],

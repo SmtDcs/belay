@@ -55,12 +55,12 @@ export function HeroSection() {
           </p>
 
           <h1 className="text-4xl font-semibold tracking-tight text-zinc-50 sm:text-6xl sm:leading-[1.06]">
-            Get rescued before you get liquidated.
+            Keep your Aave position open.
           </h1>
 
           <p className="max-w-2xl text-base leading-relaxed text-zinc-300 sm:text-lg">
-            A keeper repays part of your Aave debt early, for 0.5–2% instead of
-            a 5% liquidation penalty.
+            When your health factor drops, a keeper repays part of your debt for
+            0.5–2% instead of Aave&apos;s 5% liquidation penalty.
           </p>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
@@ -74,7 +74,7 @@ export function HeroSection() {
               href="#film"
               className="inline-flex items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/90 px-5 py-2.5 text-sm font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-zinc-800 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-400 motion-reduce:transition-none"
             >
-              Scroll to see how ↓
+              See how it works ↓
             </a>
           </div>
         </div>

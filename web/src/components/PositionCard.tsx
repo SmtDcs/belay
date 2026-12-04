@@ -57,7 +57,7 @@ export function PositionCard() {
               My position
             </h2>
             <p className="text-xs text-zinc-400">
-              Live Aave V3 Pool account metrics on Fuji
+              Aave V3 · Avalanche Fuji
             </p>
           </div>
           <a
@@ -135,11 +135,11 @@ export function PositionCard() {
                 >
                   {hasPosition ? formatHealthFactor(healthFactor) : "—"}
                 </p>
-                <p className="mt-0.5 text-[11px] text-zinc-500">
-                  {totalDebtBase === 0n && totalCollateralBase > 0n
-                    ? "No active debt"
-                    : "Green ≥ 1.5 · Amber 1.2–1.5 · Red < 1.2"}
-                </p>
+                {totalDebtBase === 0n && totalCollateralBase > 0n && (
+                  <p className="mt-0.5 text-[11px] text-zinc-500">
+                    No active debt
+                  </p>
+                )}
               </div>
 
               <div className="rounded-xl border border-zinc-800/80 bg-zinc-950/70 p-3.5">

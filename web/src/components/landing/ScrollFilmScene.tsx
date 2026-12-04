@@ -138,7 +138,7 @@ export function Scene({ p }: { p: number }) {
       preserveAspectRatio="xMidYMid meet"
       className="block h-auto max-h-[55dvh] w-full select-none md:max-h-[72dvh]"
       role="img"
-      aria-label="RescueBid health factor rescue simulation"
+      aria-label="Belay health factor rescue simulation"
     >
       <defs>
         <linearGradient id={`${uid}-bg`} x1="0" y1="0" x2="1" y2="1">
@@ -265,13 +265,13 @@ export function Scene({ p }: { p: number }) {
           </g>
         )}
 
-        {/* WITHOUT RESCUEBID tag */}
+        {/* WITHOUT BELAY tag */}
         {withoutTagAlpha > 0.01 && (
-          <g opacity={withoutTagAlpha} transform="translate(242, 42)">
+          <g opacity={withoutTagAlpha} transform="translate(256, 42)">
             <rect
               x="0"
               y="0"
-              width="164"
+              width="134"
               height="30"
               rx="999"
               fill="#4c0519"
@@ -290,18 +290,18 @@ export function Scene({ p }: { p: number }) {
               fontFamily="var(--font-geist-mono), monospace"
               letterSpacing="0.06em"
             >
-              WITHOUT RESCUEBID
+              WITHOUT BELAY
             </text>
           </g>
         )}
 
-        {/* WITH RESCUEBID tag */}
+        {/* WITH BELAY tag */}
         {withTagAlpha > 0.01 && (
-          <g opacity={withTagAlpha} transform="translate(442, 40)">
+          <g opacity={withTagAlpha} transform="translate(480, 40)">
             <rect
               x="0"
               y="0"
-              width="162"
+              width="124"
               height="32"
               rx="999"
               fill="#064e3b"
@@ -320,7 +320,7 @@ export function Scene({ p }: { p: number }) {
               fontFamily="var(--font-geist-mono), monospace"
               letterSpacing="0.06em"
             >
-              WITH RESCUEBID
+              WITH BELAY
             </text>
           </g>
         )}
@@ -866,7 +866,7 @@ export function Scene({ p }: { p: number }) {
       {receiptIn > 0.01 && (
         <g
           opacity={receiptIn}
-          transform={`translate(120, ${132 + (1 - receiptIn) * 12})`}
+          transform={`translate(120, ${156 + (1 - receiptIn) * 12})`}
         >
           <rect
             x="0"

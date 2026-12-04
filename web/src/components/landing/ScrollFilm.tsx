@@ -37,7 +37,7 @@ const BEATS: readonly Beat[] = [
   },
   {
     id: 3,
-    eyebrow: "03 · WITHOUT RESCUEBID",
+    eyebrow: "03 · WITHOUT BELAY",
     headline: "Under 1.00, Aave liquidates.",
     sub: "The liquidator takes your collateral plus a 5% penalty.",
     eyebrowClass: "text-rose-400",
@@ -47,7 +47,7 @@ const BEATS: readonly Beat[] = [
   },
   {
     id: 4,
-    eyebrow: "04 · WITH RESCUEBID",
+    eyebrow: "04 · WITH BELAY",
     headline: "At your trigger, a keeper steps in first.",
     sub: "It repays part of your debt and earns 0.5–2%. Your loan stays open.",
     eyebrowClass: "text-emerald-400",
@@ -59,7 +59,7 @@ const BEATS: readonly Beat[] = [
     id: 5,
     eyebrow: "05 · REAL, ON FUJI",
     headline: "This rescue happened on Avalanche Fuji.",
-    sub: "Live Aave V3, Chainlink price, Circle USDC. Nothing mocked.",
+    sub: "Live Aave V3, Chainlink oracle, and Circle USDC on Fuji.",
     eyebrowClass: "text-emerald-400",
     dotClass: "bg-emerald-400 border-emerald-400",
     staticP: 0.98,

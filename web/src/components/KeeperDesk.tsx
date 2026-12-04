@@ -253,8 +253,7 @@ export function KeeperDesk({
         <div>
           <h2 className="text-base font-semibold text-zinc-100">Keeper desk</h2>
           <p className="text-xs text-zinc-400">
-            Protected borrowers discovered from on-chain{" "}
-            <code className="font-mono">Registered</code> events, quoted live
+            Registered positions, quoted live on Fuji
           </p>
         </div>
 
@@ -291,11 +290,7 @@ export function KeeperDesk({
 
       {!isRescueBidDeployed ? (
         <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-950/20 p-4 text-xs text-amber-200">
-          Contract not deployed yet. Once{" "}
-          <code className="font-mono">rescueBid</code> and{" "}
-          <code className="font-mono">deployBlock</code> are configured,
-          registered borrowers and live rescue quotes will appear here for all
-          visitors.
+          Protection contract is not configured for this network yet.
         </div>
       ) : logsError ? (
         <div className="mt-4 rounded-xl border border-rose-500/30 bg-rose-950/20 p-4 text-xs text-rose-300">
@@ -349,12 +344,12 @@ export function KeeperDesk({
 
                 return (
                   <tr key={borrower.user} className="hover:bg-zinc-900/40">
-                    <td className="py-3 pr-4">
+                    <td className="py-3 pr-4 whitespace-nowrap">
                       <a
                         href={getAddressUrl(borrower.user)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-mono text-zinc-200 underline decoration-zinc-700 underline-offset-2 hover:text-white"
+                        className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-zinc-200 underline decoration-zinc-700 underline-offset-2 hover:text-white"
                       >
                         {shortenAddress(borrower.user)} ↗
                       </a>

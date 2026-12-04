@@ -1,6 +1,6 @@
-# RescueBid
+# Belay
 
-**Pre-liquidation rescue for Aave V3 borrowers on Avalanche: keepers save at-risk positions for a 0.5–2% bonus instead of Aave's 5% liquidation penalty, and the position stays open.**
+**Pre-liquidation protection for Aave V3 borrowers on Avalanche: keepers save at-risk positions for a 0.5–2% bonus instead of Aave's 5% liquidation penalty, and the position stays open.**
 
 ---
 
@@ -10,9 +10,9 @@
 |---|---|
 | **Event** | DeFi Hackathon · 4Vision × Team1 Türkiye · 2–5 Dec 2026 · Arkhaus İstanbul |
 | **Challenge / track** | Lending & Yield (secondary: DeFi Infrastructure & Risk) |
-| **Short description** | When an Aave borrower's health factor (HF) drops below 1, liquidators repay up to half the debt and take collateral with a 5% bonus. RescueBid lets a borrower pre-register a rule; once HF falls below their trigger, any keeper can repay part of the debt and receive the equivalent collateral plus a small bonus that grows from 0.5% to 2% as HF falls, stopping exactly at the borrower's target HF. Liquidation-protection tools like DeFi Saver are not available on Avalanche, where Aave V3 holds about $110M of active loans. |
+| **Short description** | When an Aave borrower's health factor (HF) drops below 1, liquidators repay up to half the debt and take collateral with a 5% bonus. Belay lets a borrower pre-register a rule; once HF falls below their trigger, any keeper can repay part of the debt and receive the equivalent collateral plus a small bonus that grows from 0.5% to 2% as HF falls, stopping exactly at the borrower's target HF. Liquidation-protection tools like DeFi Saver are not available on Avalanche, where Aave V3 holds about $110M of active loans. |
 | **Repository** | https://github.com/SmtDcs/rescuebid |
-| **Live demo** | App: [rescuebid.vercel.app/app](https://rescuebid.vercel.app/app) (live Aave V3 on Fuji, Core or MetaMask). Intro with a scroll walkthrough: [rescuebid.vercel.app](https://rescuebid.vercel.app) |
+| **Live demo** | App: [rescuebid.vercel.app/app](https://rescuebid.vercel.app/app) (live Aave V3 on Fuji, Core or MetaMask). Intro walkthrough: [rescuebid.vercel.app](https://rescuebid.vercel.app) |
 | **Demo video** | TODO: link (2.5 minutes at most) |
 | **Pitch deck** | N/A |
 | **Network** | Avalanche Fuji (43113) |
@@ -27,13 +27,13 @@
 
 **Did you use the partner's products?** Yes: Avalanche C-Chain (Fuji), the Avalanche Builder Console faucet and C/P bridge for test AVAX, and the Avalanche MCP server for docs and lookups. DT Cloud and Boundless were not needed.
 
-**What Avalanche does in this product:** RescueBid runs on C-Chain next to the live Aave V3 market it protects. Every rescue is a single C-Chain transaction that repays Aave debt and moves Aave collateral, priced by the Chainlink AVAX/USD feed that Aave uses on Avalanche, with sub-second finality so a rescue lands before a liquidation bot's transaction.
+**What Avalanche does in this product:** Belay runs on C-Chain next to the live Aave V3 market it protects. Every rescue is a single C-Chain transaction that repays Aave debt and moves Aave collateral, priced by the Chainlink AVAX/USD feed that Aave uses on Avalanche, with sub-second finality so a rescue lands before a liquidation bot's transaction.
 
 **What you would lose on another EVM chain:** The contract itself is chain-agnostic Aave V3 tooling and would run on other Aave deployments. What is specific is the gap: DeFi Saver's automation covers Ethereum, Arbitrum, Optimism and Base, but not Avalanche, where Aave V3 has about $110M of active borrows (DefiLlama, 3 Dec 2026). Low C-Chain fees also make small rescues (a few dollars) economical for keepers.
 
 | Partner | Product | What it does in your project | How central is it? |
 |---|---|---|---|
-| Avalanche | C-Chain (Fuji) + Aave V3 market on Avalanche | Holds the borrower positions RescueBid protects; every rescue is a C-Chain transaction against Aave | Core (the project does not work without it) |
+| Avalanche | C-Chain (Fuji) + Aave V3 market on Avalanche | Holds the borrower positions Belay protects; every rescue is a C-Chain transaction against Aave | Core (the project does not work without it) |
 | Avalanche | Chainlink AVAX/USD feed (Aave oracle source on Fuji) | Prices repaid debt and seized collateral | Core |
 | Avalanche | Builder Console (faucet, C/P bridge), Avalanche MCP | Test AVAX for the demo wallets; docs and RPC lookups while building | Supporting |
 
@@ -45,7 +45,7 @@
 
 | Network | Contract / purpose | Address | Explorer link | Verified source |
 |---|---|---|---|---|
-| Avalanche Fuji | RescueBid: rescue rules, quotes and keeper rescues against Aave V3 | `0x28a8e7c3a02649dc466fea66c1b6f755b417f6b4` | [Snowtrace](https://testnet.snowtrace.io/address/0x28a8e7c3a02649dc466fea66c1b6f755b417f6b4) | Yes (Routescan) |
+| Avalanche Fuji | RescueBid (`Belay` core contract): rescue rules, quotes and keeper rescues against Aave V3 | `0x28a8e7c3a02649dc466fea66c1b6f755b417f6b4` | [Snowtrace](https://testnet.snowtrace.io/address/0x28a8e7c3a02649dc466fea66c1b6f755b417f6b4) | Yes (Routescan) |
 
 External contracts used (already live on Fuji, not deployed by us): Aave V3 Pool `0x8B9b2AF4afB389b4a70A474dfD4AdCD4a302bb40`, AaveOracle `0xd36338d0F231446b36008310f1DE0812784ADeBC`, WAVAX `0xd00ae08403B9bbb9124bB305C09058E32C39A48c`, aWAVAX `0x50902e21C8CfB5f2e45127c1Bbcd6B985119b433`, Circle USDC `0x5425890298aed601595a70AB815c96711a31Bc65`.
 
@@ -80,13 +80,13 @@ Aave V3 is the largest lending market on Avalanche: about $110M of active loans 
 
 On other chains borrowers avoid this with automation such as DeFi Saver: a bot deleverages the position before it reaches liquidation. DeFi Saver's automation runs on Ethereum, Arbitrum, Optimism and Base; **it is not available on Avalanche**. An Avalanche Aave borrower today either watches the position 24/7 or accepts the 5% penalty.
 
-Example: 1 WAVAX (≈ $6.1) supplied, 4.8 USDC borrowed at 78% LTV, HF 1.10. A 10% AVAX drop makes the position liquidatable; the liquidator repays ≈ 2.4 USDC and takes ≈ $2.52 of collateral. With RescueBid, a keeper steps in at HF 1.10, repays ≈ 2.9 USDC for ≈ 1.25% bonus, and the borrower ends at HF 1.45 with the position still open.
+Example: 1 WAVAX (≈ $6.1) supplied, 4.8 USDC borrowed at 78% LTV, HF 1.10. A 10% AVAX drop makes the position liquidatable; the liquidator repays ≈ 2.4 USDC and takes ≈ $2.52 of collateral. With Belay, a keeper steps in at HF 1.10, repays ≈ 2.9 USDC for ≈ 1.25% bonus, and the borrower ends at HF 1.45 with the position still open.
 
 ## 6. Solution
 
-1. **The borrower** opens or already has an Aave V3 position (WAVAX collateral, USDC debt), gives RescueBid a **limited** aWAVAX approval and registers a rule: trigger HF (e.g. 1.20), target HF (e.g. 1.45) and a bonus range (e.g. 0.5%–2%).
+1. **The borrower** opens or already has an Aave V3 position (WAVAX collateral, USDC debt), gives Belay's contract (`RescueBid`) a **limited** aWAVAX approval and registers a rule: trigger HF (e.g. 1.20), target HF (e.g. 1.45) and a bonus range (e.g. 0.5%–2%).
 2. **The contract** quotes every registered position. Once HF is below the trigger, `quote()` returns how much debt a keeper may repay so that HF lands at the target, and the bonus for the current HF: it grows linearly from the minimum at the trigger to the maximum at HF 1.00, a reverse Dutch auction among keepers.
-3. **Any keeper** calls `rescue()`: RescueBid pulls the keeper's USDC, repays the borrower's Aave debt, takes the equivalent aWAVAX plus bonus from the borrower in one transfer, sends 10% of the bonus to the treasury and the rest to the keeper.
+3. **Any keeper** calls `rescue()`: the contract pulls the keeper's USDC, repays the borrower's Aave debt, takes the equivalent aWAVAX plus bonus from the borrower in one transfer, sends 10% of the bonus to the treasury and the rest to the keeper.
 4. **The result:** the borrower is back at the target HF, paid 0.5–2% instead of 5%, and the position stays open.
 
 **What makes it different:**
@@ -98,7 +98,7 @@ Example: 1 WAVAX (≈ $6.1) supplied, 4.8 USDC borrowed at 78% LTV, HF 1.10. A 1
 
 ## 7. Demo
 
-![RescueBid frontend on rescuebid.vercel.app](docs/assets/rescuebid-app.png)
+![Belay frontend on rescuebid.vercel.app](docs/assets/rescuebid-app.png)
 
 The demo flow ran on Fuji with real transactions (section 3.2). The frontend shows the connected wallet's Aave position and health factor, lets a borrower enable protection with a limited approval, lists registered positions with live quotes in the keeper desk, and shows rescue history with Snowtrace links.
 
@@ -118,7 +118,7 @@ flowchart LR
     Keeper([Keeper / keeper bot]) --> Frontend
     Keeper --> Bot[keeper/ viem script]
     Frontend --> Wallet[Core / MetaMask]
-    Wallet --> RB[(RescueBid<br/>Fuji)]
+    Wallet --> RB[(Belay<br/>RescueBid.sol · Fuji)]
     Bot --> RB
     RB --> Pool[(Aave V3 Pool<br/>Fuji)]
     RB --> Oracle[AaveOracle<br/>Chainlink AVAX/USD]
@@ -144,7 +144,7 @@ flowchart LR
 
 ### 8.1 Security and risks
 
-All tests run on a fork of Avalanche Fuji (`forge test`): 15 tests including a fuzz test, plus 3 Aave spike tests.
+All tests run on a fork of Avalanche Fuji (`forge test`): 16 Fuji fork tests (15 `RescueBid` tests including a fuzz test, plus 1 Aave spike test proving 3 core Aave behaviours).
 
 | Risk | Applies? | How it is handled | Test |
 |---|---|---|---|
@@ -155,7 +155,7 @@ All tests run on a fork of Avalanche Fuji (`forge test`): 15 tests including a f
 | Approval draining | Yes | Collateral computed from the amount Aave actually repaid, never from the keeper's input; repayment capped at the quote; per-rule `maxSeizePerRescue`; UI only offers limited approvals and a one-click revoke | `test_repayAmountAboveDebt_capped`, `test_seizeCap_scalesRepayDown`, `test_revert_noApproval` |
 | Decimals and rounding | Yes | `Math.mulDiv` everywhere, collateral rounded down (in the borrower's favour); treasury paid first and the keeper gets the swept remainder, so aToken scaled-balance rounding never reverts or leaves dust | `test_rescue_economics`, `test_rescue_liftsHFToTarget` (contract holds 0 after) |
 | Front-running / MEV / griefing | Yes | A keeper cannot over-rescue (HF capped at target + 1%); a voluntary partial rescue may not park HF between trigger and target (`PartialRescueInDeadZone`); `minCollateralOut` slippage guard; bonus rises as HF falls so waiting loses to competitors | `test_partialRescues_noDeadZone`, `test_secondRescue_afterTarget_reverts`, `test_slippage_reverts` |
-| First-depositor / share inflation (vaults) | No | RescueBid is not a vault and issues no shares | N/A |
+| First-depositor / share inflation (vaults) | No | Belay is not a vault and issues no shares | N/A |
 | E-mode / disabled collateral | Yes | Users in e-mode are refused at `register` and on every quote; the collateral must be enabled as collateral for the user | `_eligible` path in all quote tests |
 
 **Static analysis:** `slither src/RescueBid.sol`: 4 results, none exploitable. `arbitrary-send-erc20` on `aToken.safeTransferFrom(user, …)` is the intended design (the user explicitly approves and registers, and the pull only happens for an active rule below the trigger); `reentrancy-balance` refers to the sweep after external calls, guarded by `nonReentrant` and trusted Aave tokens; two `unused-return` notes on `getUserAccountData` tuples. Two independent audits by Gemini 4 Neon: 2 high and 3 medium findings, all fixed in `aa1f880`.
@@ -205,7 +205,7 @@ cd web && pnpm install && pnpm dev
 
 **Event scans:** the official Fuji RPC caps `eth_getLogs` at 100 blocks, so the frontend and the keeper bot read `Registered` / `Rescued` events through `https://avalanche-fuji-c-chain-rpc.publicnode.com` in 50,000-block chunks; contract reads and writes use `FUJI_RPC_URL`.
 
-**Tests:** `cd contracts && forge test` runs 15 tests on a Fuji fork (pinned block): rescue to target, economics vs the 5% liquidation bonus, repay capping, seize cap, partial-rescue guard, slippage, rule lifecycle, invalid parameters, 40% and 8% oracle price drops, a bonus-curve fuzz test; plus 3 spike tests that prove the Aave behaviour the design relies on.
+**Tests:** `cd contracts && forge test` runs 16 Fuji fork tests (pinned block): 15 `RescueBid` tests (rescue to target, economics vs the 5% liquidation bonus, repay capping, seize cap, partial-rescue guard, slippage, rule lifecycle, invalid parameters, 40% and 8% oracle price drops, and a bonus-curve fuzz test) plus 1 Aave spike test proving 3 core Aave behaviours the design relies on.
 
 ## 12. Project structure
 
@@ -256,7 +256,7 @@ Nothing is mocked.
 - *Biggest security risk?* The borrower's aWAVAX approval. Mitigated by computing collateral from what Aave actually repaid, per-rescue caps, limited approvals and no admin.
 - *Why Avalanche?* The protection gap: no DeFi Saver here, about $110M of Aave V3 loans, and cheap fast transactions that make small rescues worth a keeper's time.
 - *Isn't this Morpho's pre-liquidation?* Same family of mechanism, proven on Morpho Blue; Aave V3 has nothing equivalent, and Avalanche has no automation either.
-- *Doesn't Aave V4 solve this?* V4's variable bonus applies once liquidation has started (HF < 1); RescueBid acts before that. Most Avalanche Aave debt is still on V3, and a V4 adapter is next.
+- *Doesn't Aave V4 solve this?* V4's variable bonus applies once liquidation has started (HF < 1); Belay acts before that. Most Avalanche Aave debt is still on V3, and a V4 adapter is next.
 
 ## 16. License
 

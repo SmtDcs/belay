@@ -3,7 +3,7 @@ const STEPS = [
     number: "01",
     title: "Approve a cap",
     description:
-      "Let RescueBid move a limited amount of your aWAVAX. Revoke any time.",
+      "Let Belay move a limited amount of your aWAVAX. Revoke any time.",
   },
   {
     number: "02",
@@ -30,7 +30,7 @@ export function HowSection() {
             HOW IT WORKS
           </p>
           <h2 className="text-2xl font-semibold tracking-tight text-zinc-50 sm:text-3xl">
-            Three steps. You set the limits.
+            Three steps to protect a position.
           </h2>
         </div>
 

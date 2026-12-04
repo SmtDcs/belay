@@ -27,8 +27,7 @@ export function RescueHistory({
           Rescue history
         </h2>
         <p className="text-xs text-zinc-400">
-          Executed <code className="font-mono">Rescued</code> events verified on
-          Avalanche Fuji
+          Completed rescues on Avalanche Fuji
         </p>
       </div>
 
@@ -76,37 +75,37 @@ export function RescueHistory({
                     key={`${entry.transactionHash}-${entry.logIndex}`}
                     className="hover:bg-zinc-900/40"
                   >
-                    <td className="py-3 pr-4 font-mono">
+                    <td className="py-3 pr-4 font-mono whitespace-nowrap">
                       <a
                         href={getAddressUrl(entry.user)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-zinc-200 underline decoration-zinc-700 underline-offset-2 hover:text-white"
+                        className="inline-flex items-center gap-1 whitespace-nowrap text-zinc-200 underline decoration-zinc-700 underline-offset-2 hover:text-white"
                       >
                         {shortenAddress(entry.user)} ↗
                       </a>
                     </td>
-                    <td className="py-3 px-3 font-mono">
+                    <td className="py-3 px-3 font-mono whitespace-nowrap">
                       <a
                         href={getAddressUrl(entry.keeper)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-zinc-300 underline decoration-zinc-700 underline-offset-2 hover:text-white"
+                        className="inline-flex items-center gap-1 whitespace-nowrap text-zinc-300 underline decoration-zinc-700 underline-offset-2 hover:text-white"
                       >
                         {shortenAddress(entry.keeper)} ↗
                       </a>
                     </td>
-                    <td className="py-3 px-3 font-mono text-zinc-200">
+                    <td className="py-3 px-3 font-mono whitespace-nowrap text-zinc-200">
                       {formatTokenAmount(entry.repaid, 6, 2)} USDC
                     </td>
-                    <td className="py-3 px-3 font-mono text-zinc-200">
+                    <td className="py-3 px-3 font-mono whitespace-nowrap text-zinc-200">
                       {formatTokenAmount(entry.keeperCollateralOut, 18, 4)}{" "}
                       aWAVAX
                     </td>
-                    <td className="py-3 px-3 font-mono text-emerald-400">
+                    <td className="py-3 px-3 font-mono whitespace-nowrap text-emerald-400">
                       {formatBpsPercent(entry.bonusBps)}
                     </td>
-                    <td className="py-3 px-3 font-mono">
+                    <td className="py-3 px-3 font-mono whitespace-nowrap">
                       <span className={getHealthToneClasses(beforeTone)}>
                         {formatHealthFactor(entry.hfBefore)}
                       </span>
@@ -115,12 +114,12 @@ export function RescueHistory({
                         {formatHealthFactor(entry.hfAfter)}
                       </span>
                     </td>
-                    <td className="py-3 pl-3 text-right font-mono">
+                    <td className="py-3 pl-3 text-right font-mono whitespace-nowrap">
                       <a
                         href={getTxUrl(entry.transactionHash)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-zinc-300 underline decoration-zinc-700 underline-offset-2 hover:text-white"
+                        className="inline-flex items-center gap-1 whitespace-nowrap text-zinc-300 underline decoration-zinc-700 underline-offset-2 hover:text-white"
                       >
                         {shortenAddress(entry.transactionHash)} ↗
                       </a>

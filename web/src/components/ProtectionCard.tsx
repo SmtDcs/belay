@@ -200,18 +200,22 @@ export function ProtectionCard({
     if (!Number.isFinite(triggerNum) || triggerNum <= 1.0 || triggerNum > 6.5) {
       return "Trigger HF must be > 1.00 and ≤ 6.50.";
     }
-    if (!Number.isFinite(targetNum) || targetNum <= triggerNum || targetNum > 6.5) {
-      return "Target HF must be greater than Trigger HF and ≤ 6.50.";
+    if (
+      !Number.isFinite(targetNum) ||
+      targetNum < triggerNum + 0.02 ||
+      targetNum > 6.5
+    ) {
+      return "Target HF must be at least 0.02 above Trigger HF and ≤ 6.50.";
     }
-    if (!Number.isFinite(minBonusNum) || minBonusNum < 0 || minBonusNum > 50) {
-      return "Min bonus % must be between 0 and 50.";
+    if (!Number.isFinite(minBonusNum) || minBonusNum < 0 || minBonusNum > 10) {
+      return "Min bonus % must be between 0 and 10.";
     }
     if (
       !Number.isFinite(maxBonusNum) ||
       maxBonusNum < minBonusNum ||
-      maxBonusNum > 50
+      maxBonusNum > 10
     ) {
-      return "Max bonus % must be ≥ Min bonus % and ≤ 50.";
+      return "Max bonus % must be ≥ Min bonus % and ≤ 10.";
     }
     if (!parsedApproval) {
       return "Enter a valid limited aWAVAX approval amount (> 0).";
@@ -315,7 +319,7 @@ export function ProtectionCard({
       setTxMeta({
         phase: "simulating",
         pendingLabel: "Simulating rescue rule registration…",
-        confirmedLabel: "RescueBid protection enabled on-chain.",
+        confirmedLabel: "Belay protection enabled.",
       });
       const sim = await publicClient.simulateContract({
         address: fujiConfig.rescueBid,
@@ -342,7 +346,7 @@ export function ProtectionCard({
       setTxMeta((prev) => ({
         ...prev,
         phase: "submitted",
-        pendingLabel: "Enabling RescueBid protection…",
+        pendingLabel: "Enabling Belay protection…",
       }));
       await publicClient.waitForTransactionReceipt({ hash });
       await refetchRule();
@@ -458,8 +462,7 @@ export function ProtectionCard({
         <div>
           <h2 className="text-base font-semibold text-zinc-100">Protection</h2>
           <p className="text-xs text-zinc-400">
-            Configure your pre-liquidation rescue rule and capped aWAVAX
-            allowance
+            Set trigger, target, and collateral cap.
           </p>
         </div>
         {isRescueBidDeployed && isConnected && currentRule?.active && (
@@ -472,9 +475,7 @@ export function ProtectionCard({
 
       {!isRescueBidDeployed ? (
         <div className="mt-4 rounded-xl border border-amber-500/30 bg-amber-950/20 p-4 text-xs text-amber-200">
-          Contract not deployed yet. Protection rules and limited approvals
-          unlock as soon as <code className="font-mono">rescueBid</code> is set
-          in <code className="font-mono">src/config/fuji.json</code>.
+          Protection contract is not configured for this network yet.
         </div>
       ) : (
         <div className="mt-4 space-y-4">
@@ -563,7 +564,7 @@ export function ProtectionCard({
                 type="number"
                 step="0.1"
                 min="0"
-                max="50"
+                max="10"
                 value={minBonusInput}
                 onChange={(e) => setMinBonusInput(e.target.value)}
                 className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-rose-500"
@@ -576,7 +577,7 @@ export function ProtectionCard({
                 type="number"
                 step="0.1"
                 min="0"
-                max="50"
+                max="10"
                 value={maxBonusInput}
                 onChange={(e) => setMaxBonusInput(e.target.value)}
                 className="w-full rounded-lg border border-zinc-700/80 bg-zinc-950 px-3 py-2 font-mono text-sm text-zinc-100 outline-none focus:border-rose-500"
@@ -628,7 +629,7 @@ export function ProtectionCard({
                   }). `
                 : "Connect with an active Aave debt position for an automatic estimate, or enter a custom cap. "}
               <span className="text-zinc-500">
-                Limited approval only — unlimited allowances are never offered.
+                Capped approval only.
               </span>
             </p>
           </div>
@@ -653,7 +654,7 @@ export function ProtectionCard({
               type="button"
               onClick={handleRegister}
               disabled={!canTransact || Boolean(validationError) || isBusy}
-              className="rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-rose-500 disabled:cursor-not-allowed disabled:bg-zinc-800 disabled:text-zinc-500"
             >
               2. Enable protection
             </button>

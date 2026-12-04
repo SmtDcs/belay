@@ -13,7 +13,7 @@ const SAFETY_ITEMS = [
     description: "Never more than your approval and per-rescue cap.",
   },
   {
-    title: "Only helps",
+    title: "Target-bounded",
     description:
       "Every rescue must raise your health factor and stop at your target.",
   },
@@ -39,7 +39,7 @@ export function SafetySection() {
             SAFETY
           </p>
           <h2 className="text-2xl font-semibold tracking-tight text-zinc-50 sm:text-3xl">
-            Nobody can take more than you allowed.
+            Bounded by your rule.
           </h2>
         </div>
 
@@ -60,8 +60,7 @@ export function SafetySection() {
         </div>
 
         <p className="font-mono text-xs leading-relaxed text-zinc-300">
-          15 fork tests + 3 Aave tests · two AI audit rounds, all findings
-          fixed ·{" "}
+          16 Fuji fork tests · verified on Snowtrace ·{" "}
           <a
             href="https://github.com/SmtDcs/rescuebid#81-security-and-risks"
             target="_blank"

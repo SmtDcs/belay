@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 const NAV_LINKS = [
-  { href: "#film", label: "Film", external: false },
+  { href: "#film", label: "Walkthrough", external: false },
   { href: "#how", label: "How", external: false },
   { href: "#safety", label: "Safety", external: false },
   {
@@ -41,7 +41,7 @@ export function LandingNav() {
             </svg>
           </div>
           <span className="text-base font-semibold tracking-tight text-zinc-50 sm:text-lg">
-            RescueBid
+            Belay
           </span>
         </Link>
 

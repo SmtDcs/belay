@@ -22,7 +22,7 @@ export function CostComparison() {
                 $5–20
               </p>
               <p className="mt-2 text-sm text-zinc-300">
-                RescueBid rescue · 0.5–2%
+                Belay rescue · 0.5–2%
               </p>
             </div>
           </div>

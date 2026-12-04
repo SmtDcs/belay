@@ -57,7 +57,7 @@ export function Header() {
               </svg>
             </div>
             <span className="text-lg font-semibold tracking-tight text-zinc-50">
-              RescueBid
+              Belay
             </span>
           </Link>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-zinc-700/80 bg-zinc-900 px-2.5 py-0.5 text-xs font-medium text-zinc-300">

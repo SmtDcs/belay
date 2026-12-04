@@ -2,7 +2,6 @@
 
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { usePublicClient } from "wagmi";
 import { fujiConfig, isRescueBidDeployed } from "@/config/abis";
 import { fetchRescueBidLogs } from "@/lib/logs";
 import { Footer } from "./Footer";
@@ -14,8 +13,6 @@ import { ProtectionCard } from "./ProtectionCard";
 import { RescueHistory } from "./RescueHistory";
 
 export function RescueBidApp() {
-  const publicClient = usePublicClient({ chainId: fujiConfig.chainId });
-
   const {
     data: logsData,
     isLoading: isLoadingLogs,
@@ -23,13 +20,8 @@ export function RescueBidApp() {
     refetch: refetchLogs,
   } = useQuery({
     queryKey: ["rescueBidLogs", fujiConfig.rescueBid, fujiConfig.deployBlock],
-    queryFn: async () => {
-      if (!publicClient) {
-        throw new Error("Fuji public client unavailable");
-      }
-      return fetchRescueBidLogs(publicClient);
-    },
-    enabled: isRescueBidDeployed && Boolean(publicClient),
+    queryFn: () => fetchRescueBidLogs(),
+    enabled: isRescueBidDeployed,
   });
 
   const handleRefresh = useCallback(() => {

@@ -47,7 +47,20 @@ async function pass() {
       console.log(`    approve USDC ${h}`);
     }
     const minOut = (q.keeperCollateralOut * repay) / q.maxRepay * 99n / 100n;
-    const hash = await keeper.writeContract({ address: RB, abi: rescueBidAbi, functionName: "rescue", args: [user, repay, minOut] });
+    let sim;
+    try {
+      sim = await publicClient.simulateContract({
+        address: RB,
+        abi: rescueBidAbi,
+        functionName: "rescue",
+        args: [user, repay, minOut],
+        account: keeper.account,
+      });
+    } catch (e) {
+      console.log(`    skip ${user}: ${e.shortMessage ?? e.message}`);
+      continue;
+    }
+    const hash = await keeper.writeContract(sim.request);
     const r = await publicClient.waitForTransactionReceipt({ hash });
     const after = await publicClient.readContract({ address: RB, abi: rescueBidAbi, functionName: "quote", args: [user] });
     console.log(`    rescue ${r.status} ${hash} · HF ${hf} -> ${Number(formatUnits(after.healthFactor, 18)).toFixed(4)}`);

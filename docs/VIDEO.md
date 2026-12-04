@@ -2,7 +2,7 @@
 
 **0:00–0:20 · Problem.** "On Avalanche, Aave V3 holds about $110M of loans. When a position's health factor drops below 1, a liquidator takes collateral with a 5% penalty. On Ethereum borrowers use DeFi Saver to deleverage first; on Avalanche that does not exist."
 
-**0:20–0:45 · Idea.** "RescueBid: the borrower sets a rule once. When HF falls below their trigger, any keeper can repay part of the debt and take the equivalent collateral plus 0.5–2%, stopping exactly at the target HF. The bonus grows as HF falls, so keepers compete. The position stays open."
+**0:20–0:45 · Idea.** "Belay: the borrower sets a rule once. When HF falls below their trigger, any keeper can repay part of the debt and take the equivalent collateral plus 0.5–2%, stopping exactly at the target HF. The bonus grows as HF falls, so keepers compete. The position stays open."
 
 **0:45–1:45 · Live demo (frontend on Fuji).**
 1. My position: borrower wallet, 0.25 WAVAX collateral, USDC debt, HF 1.10 (red zone).
