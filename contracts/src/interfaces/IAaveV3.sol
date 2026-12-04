@@ -60,6 +60,22 @@ interface IPool {
     function getUserConfiguration(address user) external view returns (UserConfigurationMap memory);
 
     function getUserEMode(address user) external view returns (uint256);
+
+    function flashLoanSimple(
+        address receiverAddress,
+        address asset,
+        uint256 amount,
+        bytes calldata params,
+        uint16 referralCode
+    ) external;
+
+    function FLASHLOAN_PREMIUM_TOTAL() external view returns (uint128);
+}
+
+interface IFlashLoanSimpleReceiver {
+    function executeOperation(address asset, uint256 amount, uint256 premium, address initiator, bytes calldata params)
+        external
+        returns (bool);
 }
 
 interface IAaveOracle {
