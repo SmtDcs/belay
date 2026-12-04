@@ -35,12 +35,24 @@ float hash21(vec2 p) {
 float noise(vec2 p) {
   vec2 i = floor(p);
   vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
+  vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   return mix(
     mix(hash21(i), hash21(i + vec2(1.0, 0.0)), u.x),
     mix(hash21(i + vec2(0.0, 1.0)), hash21(i + vec2(1.0, 1.0)), u.x),
     u.y
   );
+}
+
+float fbm4(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+  for (int i = 0; i < 4; i++) {
+    v += a * noise(p);
+    p = rot * p * 2.03 + vec2(13.7, 7.4);
+    a *= 0.5;
+  }
+  return v;
 }
 
 float fbm(vec2 p) {
@@ -83,7 +95,7 @@ void main() {
   vec2 uv = anchor + ((vUv - 0.5) * coverScale) / zoom - parallax;
   uv = clamp(uv, 0.002, 0.998);
 
-  // Sample photo and convert to high-key Tresmares monochrome
+  // Sample photo and convert to high-key monochrome
   vec3 tex = texture2D(uTexture, uv).rgb;
   float luma = dot(tex, vec3(0.299, 0.587, 0.114));
 
@@ -91,38 +103,64 @@ void main() {
   float blueSky = clamp((tex.b - tex.r) * 3.1, 0.0, 1.0) * smoothstep(0.42, 0.78, luma);
   float lifted = clamp(luma + blueSky * 0.30, 0.0, 1.0);
 
-  // High-key silver-graphite granite & snow tone curve (never crushes black under dark type)
-  float peakTone = mix(0.45, 0.972, smoothstep(0.14, 0.92, lifted));
+  // Crisp granite-vs-snow separation so moving cloud layers stand out clearly
+  float peakTone = mix(0.42, 0.968, smoothstep(0.14, 0.92, lifted));
+  float skyMask = smoothstep(0.66, 0.90, lifted) * smoothstep(0.38, 0.72, vUv.y);
 
   // Soft top atmospheric fade so summit clears cleanly beneath the header
   float topHaze = smoothstep(0.84, 0.99, vUv.y);
   peakTone = mix(peakTone, 0.965, topHaze * 0.85);
 
-  // Volumetric counter-drifting FBM white cloud sea across the lower slopes
   vec2 aspectUv = vec2(vUv.x * clamp(screenAspect, 0.75, 1.85), vUv.y);
-  float c1 = fbm(aspectUv * 3.1 + vec2(uTime * 0.015, -uTime * 0.004));
-  float c2 = fbm(aspectUv * 6.2 + vec2(-uTime * 0.010, uTime * 0.003) + vec2(c1 * 0.55));
-  float c3 = fbm(aspectUv * 1.9 + vec2(uTime * 0.007, 4.1));
-  float cloudNoise = c1 * 0.52 + c2 * 0.33 + c3 * 0.15;
 
-  // Altitude envelope: opaque billowing sea below ~0.34, tendrils climbing into the valley to ~0.62
-  float altitudeMask = 1.0 - smoothstep(0.18 + (c3 - 0.5) * 0.16, 0.58 + (c1 - 0.5) * 0.14, vUv.y);
-  float cloudAlpha = clamp(smoothstep(0.28, 0.74, cloudNoise + altitudeMask * 0.52) * altitudeMask * 1.35, 0.0, 1.0);
+  // Layer A: High-altitude sky stratus clouds drifting behind the peak
+  float stratusBase = fbm4(aspectUv * vec2(1.35, 3.1) + vec2(-uTime * 0.055, uTime * 0.006));
+  float stratusDetail = fbm4(aspectUv * vec2(2.6, 4.8) + vec2(-uTime * 0.038, -uTime * 0.004) + stratusBase * 0.45);
+  float stratusAlpha = smoothstep(0.42, 0.78, stratusBase * 0.65 + stratusDetail * 0.35) * skyMask * 0.72;
+  float stratusShade = mix(0.85, 0.985, smoothstep(0.32, 0.78, stratusDetail));
+  float col = mix(peakTone, stratusShade, stratusAlpha);
 
-  // Subtle volumetric silver-white cloud shading + seamless dissolve into #ffffff at bottom edge
-  float cloudShade = mix(0.935, 0.996, smoothstep(0.35, 0.82, c2));
-  float col = mix(peakTone, cloudShade, cloudAlpha);
+  // Layer B: Billowing volumetric valley cloud sea rolling across the lower/mid slopes
+  vec2 w1 = vec2(-uTime * 0.115, -uTime * 0.010);
+  vec2 w2 = vec2(-uTime * 0.068, uTime * 0.016);
+  vec2 q = vec2(
+    fbm4(aspectUv * 2.1 + w1),
+    fbm4(aspectUv * 2.1 + vec2(5.2, 1.3) + w2)
+  );
+  float d0 = fbm(aspectUv * 2.75 + q * 0.95 + w1 * 0.85);
+  float dLight = fbm((aspectUv + vec2(-0.045, 0.055)) * 2.75 + q * 0.95 + w1 * 0.85);
+  float lit = clamp(0.56 + (d0 - dLight) * 4.2, 0.0, 1.0);
+  float cloudShade = mix(0.79, 0.996, smoothstep(0.12, 0.88, lit));
+
+  float upperCurl = 0.68 + (q.x - 0.5) * 0.16;
+  float valleyEnv = smoothstep(0.06, 0.20, vUv.y) * (1.0 - smoothstep(0.34, upperCurl, vUv.y));
+  float valleyLow = 1.0 - smoothstep(0.06, 0.32, vUv.y);
+  float valleyEnvelope = clamp(max(valleyEnv, valleyLow * 0.95), 0.0, 1.0);
+  float cloudAlpha = clamp(smoothstep(0.30, 0.74, d0 + valleyEnvelope * 0.48) * valleyEnvelope * 1.32, 0.0, 0.96);
+  col = mix(col, cloudShade, cloudAlpha);
+
+  // Layer C: Fast foreground mist wisps & wind-blown summit spindrift
+  float wispNoise = fbm4(aspectUv * vec2(2.4, 4.2) + vec2(-uTime * 0.185, uTime * 0.008) + vec2(q.y * 0.6, 0.0));
+  float wispBand = smoothstep(0.22, 0.36, vUv.y) * (1.0 - smoothstep(0.48, 0.64, vUv.y));
+  float wispAlpha = smoothstep(0.48, 0.80, wispNoise) * wispBand * 0.52;
+  col = mix(col, 0.985, wispAlpha);
+
+  float spindriftNoise = fbm4(aspectUv * vec2(3.6, 5.2) + vec2(-uTime * 0.22, -uTime * 0.018));
+  float spindriftMask = smoothstep(0.46, 0.62, vUv.x) * (1.0 - smoothstep(0.84, 0.96, vUv.x))
+    * smoothstep(0.54, 0.63, vUv.y) * (1.0 - smoothstep(0.72, 0.82, vUv.y));
+  float spindriftAlpha = smoothstep(0.52, 0.82, spindriftNoise) * spindriftMask * 0.46;
+  col = mix(col, 0.992, spindriftAlpha);
 
   // Gentle left-side mist veil behind hero display typography on desktop
-  float leftVeil = isDesktop * (1.0 - smoothstep(0.08, 0.50, vUv.x)) * smoothstep(0.18, 0.78, vUv.y) * (1.0 - uScroll * 0.45);
-  col = mix(col, 0.965, leftVeil * 0.24);
+  float leftVeil = isDesktop * (1.0 - smoothstep(0.06, 0.44, vUv.x)) * smoothstep(0.18, 0.78, vUv.y) * (1.0 - uScroll * 0.45);
+  col = mix(col, 0.965, leftVeil * 0.28);
 
   // Seamless white base dissolve into About / KPI white canvas
-  float bottomFade = 1.0 - smoothstep(0.02, 0.20, vUv.y);
+  float bottomFade = 1.0 - smoothstep(0.0, 0.14, vUv.y);
   col = mix(col, 1.0, bottomFade);
 
   // Subtle photographic monochrome film grain
-  float grain = (hash21(gl_FragCoord.xy + fract(uTime * 0.25) * 47.0) - 0.5) * 0.017;
+  float grain = (hash21(gl_FragCoord.xy + fract(uTime * 0.25) * 47.0) - 0.5) * 0.014;
   col = clamp(col + grain, 0.0, 1.0);
 
   gl_FragColor = vec4(vec3(col), 1.0);
@@ -399,10 +437,12 @@ export function MountainCanvas() {
         }`}
       />
       <div
-        className={`pointer-events-none absolute inset-x-0 bottom-0 h-[45vh] bg-gradient-to-t from-white via-white/85 to-transparent transition-opacity duration-500 ${
+        className={`pointer-events-none absolute inset-x-0 bottom-0 h-[48vh] bg-gradient-to-t from-white via-white/85 to-transparent transition-opacity duration-500 ${
           webglReady ? "opacity-0" : "opacity-100"
         }`}
-      />
+      >
+        <div className="belay-mist-drift absolute inset-x-[-20%] bottom-6 h-40 rounded-full bg-white/60 blur-3xl" />
+      </div>
       <canvas
         ref={canvasRef}
         className={`absolute inset-0 h-full w-full transition-opacity duration-500 ${

@@ -199,7 +199,26 @@ html.lenis body {
   box-shadow: 0 0 0 2px #e41613;
 }
 
+@keyframes belay-mist-drift {
+  0%,
+  100% {
+    transform: translate3d(-4%, 0, 0);
+  }
+  50% {
+    transform: translate3d(4%, -4px, 0);
+  }
+}
+
+.belay-mist-drift {
+  animation: belay-mist-drift 12s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .belay-mist-drift {
+    animation: none;
+    transform: none;
+  }
+
   .belay-hero-line,
   .belay-hero-fade {
     opacity: 1;
