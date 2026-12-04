@@ -28,16 +28,10 @@ export function HeroSection() {
             Automated pre-liquidation protection for Aave V3 borrowers on
             Avalanche.
           </p>
-          <div className="flex flex-wrap items-center gap-6 text-[14px]">
+          <div className="text-[14px]">
             <Link href="/app" className="belay-link">
               Launch App
             </Link>
-            <a
-              href="#walkthrough"
-              className="belay-link text-[#6e6e6e] hover:text-[#2b2b2b]"
-            >
-              See how it works
-            </a>
           </div>
         </div>
       </div>

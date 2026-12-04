@@ -61,11 +61,12 @@ export function SecuritySection() {
         <div className="mt-16 grid grid-cols-1 border-t border-l border-[#d5d5d5] sm:grid-cols-2 lg:grid-cols-3">
           {GUARANTEES.map((item, idx) => (
             <Reveal key={item.code} delay={idx * 60}>
-              <div className="flex h-full flex-col justify-between border-r border-b border-[#d5d5d5] bg-[#f2f2f2] p-7 transition-colors duration-500 hover:bg-white sm:p-8">
-                <p className="font-mono text-[11px] font-medium tracking-wider text-[#6e6e6e]">
-                  {item.code}
-                </p>
-                <div className="mt-8 space-y-2">
+              <div className="group flex h-full flex-col justify-between border-r border-b border-[#d5d5d5] bg-[#f2f2f2] p-7 transition-colors duration-500 hover:bg-white sm:p-8">
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 bg-[#d5d5d5] transition-colors duration-300 group-hover:bg-[#e41613]"
+                />
+                <div className="mt-10 space-y-2">
                   <h3 className="text-[18px] font-medium tracking-[-0.02em] text-[#2b2b2b]">
                     {item.title}
                   </h3>
@@ -78,14 +79,14 @@ export function SecuritySection() {
           ))}
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 font-mono text-[12px] text-[#6e6e6e]">
+        <div className="mt-10 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#6e6e6e]">
           <p>
             Contract{" "}
             <a
               href="https://testnet.snowtrace.io/address/0x28a8e7c3a02649dc466fea66c1b6f755b417f6b4"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-4 transition-colors hover:decoration-[#e41613]"
+              className="font-mono text-[12px] text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-4 transition-colors hover:decoration-[#e41613]"
             >
               0x28a8…f6b4
             </a>{" "}
@@ -95,7 +96,7 @@ export function SecuritySection() {
             href="https://github.com/SmtDcs/rescuebid#81-security-and-risks"
             target="_blank"
             rel="noopener noreferrer"
-            className="belay-link text-[12px]"
+            className="belay-link text-[13px]"
           >
             Security notes ↗
           </a>

@@ -29,7 +29,7 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-30 h-[72px] border-b border-[#2b2b2b]/20 bg-white/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 h-[72px] border-b border-[#2b2b2b]/20 bg-[#ffffff]">
       <div className="flex h-full w-full items-center justify-between gap-3">
         <div className="flex h-full items-center gap-4 pl-4 sm:pl-8">
           <Link
@@ -37,8 +37,8 @@ export function Header() {
             className="group flex items-center gap-2.5 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e41613]"
           >
             <BelayMark className="h-5 w-5 text-[#2b2b2b]" />
-            <span className="text-[15px] font-medium tracking-[-0.03em] text-[#2b2b2b]">
-              Belay
+            <span className="text-[13px] font-medium uppercase tracking-[0.14em] text-[#2b2b2b]">
+              BELAY
             </span>
           </Link>
 

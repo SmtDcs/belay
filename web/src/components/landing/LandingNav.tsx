@@ -40,7 +40,7 @@ export function LandingNav() {
   return (
     <header
       className={`sticky top-0 z-50 -mb-[72px] h-[72px] border-b border-[#2b2b2b]/20 transition-[transform,background-color] duration-500 ease-[cubic-bezier(0.5,1,0.89,1)] motion-reduce:transition-none ${
-        scrolled ? "bg-white/95 backdrop-blur-sm" : "bg-transparent"
+        scrolled ? "bg-[#ffffff]" : "bg-transparent"
       } ${hidden ? "-translate-y-full pointer-events-none" : "translate-y-0 pointer-events-auto"}`}
     >
       <div className="flex h-full w-full items-center justify-between">
@@ -49,8 +49,8 @@ export function LandingNav() {
           className="group flex h-full shrink-0 items-center gap-2.5 pl-5 pr-4 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#e41613] sm:pl-9"
         >
           <BelayMark className="h-5 w-5 text-[#2b2b2b]" />
-          <span className="text-[15px] font-medium tracking-[-0.03em] text-[#2b2b2b]">
-            Belay
+          <span className="text-[13px] font-medium uppercase tracking-[0.14em] text-[#2b2b2b]">
+            BELAY
           </span>
         </Link>
 
@@ -82,12 +82,9 @@ export function LandingNav() {
         </nav>
 
         <div className="flex h-full shrink-0 items-stretch">
-          <span className="hidden items-center border-l border-[#2b2b2b]/20 px-5 font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-[#6e6e6e] sm:flex">
-            FUJI
-          </span>
           <Link
             href="/app"
-            className="flex h-full items-center justify-center rounded-none bg-[#2b2b2b] px-5 text-[13px] font-medium tracking-[-0.01em] text-white transition-colors duration-300 hover:bg-[#1a1a1a] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#e41613] sm:px-7"
+            className="flex h-full items-center justify-center rounded-none bg-[#2b2b2b] px-6 text-[13px] font-medium tracking-[-0.01em] text-white transition-colors duration-300 hover:bg-[#1a1a1a] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#e41613] sm:px-9"
           >
             Launch App
           </Link>

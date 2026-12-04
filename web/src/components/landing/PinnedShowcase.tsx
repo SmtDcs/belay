@@ -153,152 +153,37 @@ function getChapterMotion(
   };
 }
 
-function ContinuousTelemetry({ p }: { p: number }) {
-  // Smooth continuous interpolation across 0 -> 1 without discrete snaps
-  const dropPhase = smoothstep(0.18, 0.42, p);
-  const rescuePhase = smoothstep(0.62, 0.88, p);
-  const hf = 1.45 - 0.35 * dropPhase + 0.3474 * rescuePhase;
-  const needleRatio = clamp01((hf - 0.9) / (1.6 - 0.9));
-  const needleX = 24 + needleRatio * 352;
-
-  const auctionRamp = smoothstep(0.32, 0.72, p) * (1 - 0.15 * rescuePhase);
-  const collHeight = lerp(42, 34, dropPhase * (1 - 0.3 * rescuePhase));
-  const debtHeight = lerp(34, 18, rescuePhase);
-  const proofOpacity = smoothstep(0.7, 0.82, p);
+function SculpturalTensionArcs({ p }: { p: number }) {
+  const sag = lerp(52, -38, p);
+  const tension = Math.sin(p * Math.PI) * 34;
+  const anchorX = lerp(690, 910, smoothstep(0.1, 0.9, p));
+  const anchorY = lerp(218, 174, p) - tension * 0.35;
 
   return (
     <svg
-      viewBox="0 0 420 116"
+      viewBox="0 0 1200 420"
+      fill="none"
       aria-hidden="true"
-      className="h-auto w-full max-w-[380px] select-none mix-blend-multiply sm:max-w-[430px]"
+      className="pointer-events-none absolute inset-x-0 top-1/2 z-0 h-auto w-full -translate-y-1/2 select-none opacity-35 mix-blend-multiply"
     >
-      {/* Health Factor Elevation Line */}
-      <text
-        x="24"
-        y="16"
-        fill="#555555"
-        fontSize="9.5"
-        fontWeight="600"
-        fontFamily="var(--font-mono), monospace"
-        letterSpacing="0.08em"
-      >
-        LIVE HF TRACE
-      </text>
-      <text
-        x="376"
-        y="16"
-        textAnchor="end"
-        fill="#2b2b2b"
-        fontSize="11"
-        fontWeight="600"
-        fontFamily="var(--font-mono), monospace"
-      >
-        {hf.toFixed(4)}
-      </text>
-
-      <line
-        x1="24"
-        y1="30"
-        x2="376"
-        y2="30"
+      <path
+        d={`M -40 ${250 + sag * 0.5} C 320 ${290 + tension}, 680 ${130 - tension * 0.6}, 1240 ${168 - sag * 0.45}`}
         stroke="#2b2b2b"
-        strokeOpacity="0.22"
-        strokeWidth="1.5"
+        strokeWidth="1.15"
       />
-      <line x1="24" y1="30" x2="74" y2="30" stroke="#e41613" strokeWidth="2.5" />
-      {/* 1.20 Trigger Tick */}
-      <line x1="175" y1="24" x2="175" y2="36" stroke="#2b2b2b" strokeWidth="1" />
-      <circle
-        cx={needleX}
-        cy="30"
-        r="4.5"
-        fill={hf < 1.2 ? "#e41613" : "#2b2b2b"}
-      />
-
-      {/* Left: Reverse-Dutch Bonus Slope */}
-      <text
-        x="24"
-        y="56"
-        fill="#555555"
-        fontSize="8.5"
-        fontWeight="600"
-        fontFamily="var(--font-mono), monospace"
-        letterSpacing="0.06em"
-      >
-        AUCTION CURVE
-      </text>
-      <polyline
-        fill="none"
+      <path
+        d={`M -40 ${305 + sag * 0.3} C 380 ${210 + tension * 0.7}, 760 ${310 - tension * 0.5}, 1240 ${235 - sag * 0.35}`}
         stroke="#2b2b2b"
-        strokeOpacity="0.35"
-        strokeWidth="1.2"
-        points="24,102 82,92 138,68"
+        strokeWidth="0.7"
+        strokeOpacity="0.65"
       />
-      <line
-        x1="24"
-        y1="102"
-        x2={24 + 114 * auctionRamp}
-        y2={102 - 34 * auctionRamp}
-        stroke="#e41613"
-        strokeWidth="2"
+      <path
+        d={`M 180 ${110 - sag * 0.25} Q 680 ${260 + tension * 0.8}, 1240 ${118 + sag * 0.2}`}
+        stroke="#2b2b2b"
+        strokeWidth="0.7"
+        strokeOpacity="0.45"
       />
-      <circle
-        cx={24 + 114 * auctionRamp}
-        cy={102 - 34 * auctionRamp}
-        r="3"
-        fill="#e41613"
-      />
-
-      {/* Mid: Collateral / Debt Ratio Bars */}
-      <text
-        x="182"
-        y="56"
-        fill="#555555"
-        fontSize="8.5"
-        fontWeight="600"
-        fontFamily="var(--font-mono), monospace"
-        letterSpacing="0.06em"
-      >
-        COLLATERAL / DEBT
-      </text>
-      <rect
-        x="182"
-        y={102 - collHeight}
-        width="26"
-        height={collHeight}
-        fill="#2b2b2b"
-      />
-      <rect
-        x="216"
-        y={102 - debtHeight}
-        width="26"
-        height={debtHeight}
-        fill={hf < 1.2 ? "#e41613" : "#6e6e6e"}
-      />
-
-      {/* Right: Fuji Proof Watermark fading in cleanly on Ch 4 */}
-      <g opacity={proofOpacity}>
-        <text
-          x="278"
-          y="74"
-          fill="#2b2b2b"
-          fontSize="10"
-          fontWeight="600"
-          fontFamily="var(--font-mono), monospace"
-        >
-          0.7376 USDC
-        </text>
-        <text
-          x="278"
-          y="90"
-          fill="#e41613"
-          fontSize="10"
-          fontWeight="600"
-          fontFamily="var(--font-mono), monospace"
-        >
-          +1.23% · SAVED 3.77%
-        </text>
-      </g>
+      <circle cx={anchorX} cy={anchorY} r="3.5" fill="#e41613" />
     </svg>
   );
 }
@@ -369,16 +254,16 @@ export function PinnedShowcase() {
     );
   };
 
-  // Determine dominant chapter for nav highlight & counter
+  // Determine dominant chapter for nav highlight
   const motions = CHAPTERS.map((_, idx) => getChapterMotion(p, idx));
   let activeIdx = 0;
   for (let i = 1; i < motions.length; i++) {
     if (motions[i].weight > motions[activeIdx].weight) activeIdx = i;
   }
 
-  // Smooth continuous translation for the monumental right-edge crimson peak monoliths
-  const monoY = lerp(36, -54, p);
-  const apexRise = lerp(0, -32, Math.sin(p * Math.PI));
+  // Two separated right-edge crimson sloped architectural planes with guaranteed clean gap
+  const upperY = lerp(32, -48, p);
+  const lowerY = lerp(24, -36, p);
 
   return (
     <section
@@ -388,40 +273,38 @@ export function PinnedShowcase() {
     >
       {/* Interactive pinned stone-grey stage */}
       <div className="sticky top-0 flex h-[100dvh] w-full flex-col justify-between overflow-hidden px-5 pt-[88px] pb-5 sm:px-12 sm:pt-[96px] sm:pb-10 motion-reduce:hidden">
-        {/* Desktop monumental full-bleed right-edge crimson architectural monoliths */}
+        {/* Desktop two separated right-edge crimson sloped architectural planes */}
         <svg
           viewBox="0 0 700 900"
           preserveAspectRatio="none"
           aria-hidden="true"
           className="pointer-events-none absolute right-0 top-0 z-0 hidden h-full w-[46vw] select-none sm:block"
         >
-          {/* Upper architectural crimson peak-gable monolith */}
           <polygon
-            points={`0,${290 + monoY} 340,${115 + monoY + apexRise} 700,${290 + monoY} 700,${455 + monoY} 0,${455 + monoY}`}
+            points={`0,${235 + upperY} 375,${105 + upperY} 700,${205 + upperY} 700,${340 + upperY} 0,${340 + upperY}`}
             fill="#e41613"
           />
-          {/* Lower architectural crimson peak-gable monolith anchored through bottom-right specs */}
           <polygon
-            points={`0,${525 + monoY * 0.55} 340,${350 + monoY * 0.55 + apexRise} 700,${525 + monoY * 0.55} 700,900 0,900`}
+            points={`0,${620 + lowerY} 375,${490 + lowerY} 700,${590 + lowerY} 700,900 0,900`}
             fill="#e41613"
           />
         </svg>
 
-        {/* Mobile crimson architectural peak-gable band behind bottom specs (zero overlap with telemetry or description) */}
+        {/* Mobile crimson sloped band anchored behind bottom specs */}
         <svg
           viewBox="0 0 400 220"
           preserveAspectRatio="none"
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[176px] w-full select-none sm:hidden"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[168px] w-full select-none sm:hidden"
         >
-          <polygon points="0,42 200,0 400,42 400,220 0,220" fill="#e41613" />
+          <polygon points="0,30 200,0 400,30 400,220 0,220" fill="#e41613" />
         </svg>
 
-        {/* Top bar: chapter nav + non-wrapping counter */}
-        <div className="relative z-20 flex items-start justify-between gap-4">
+        {/* Top bar: uncluttered chapter list */}
+        <div className="relative z-20 flex items-start justify-between">
           <nav
             aria-label="Walkthrough stages"
-            className="flex flex-wrap items-center gap-x-4 gap-y-1.5 sm:flex-col sm:items-start"
+            className="flex flex-wrap items-center gap-x-5 gap-y-1.5 sm:flex-col sm:items-start"
           >
             {CHAPTERS.map((item, idx) => {
               const isActive = idx === activeIdx;
@@ -430,33 +313,24 @@ export function PinnedShowcase() {
                   key={item.id}
                   type="button"
                   onClick={() => jumpToChapter(item.jumpP)}
-                  className={`cursor-pointer whitespace-nowrap text-left text-[12.5px] font-medium tracking-[-0.01em] transition-opacity duration-300 sm:text-[13px] ${
+                  className={`cursor-pointer whitespace-nowrap text-left text-[13px] font-medium tracking-[-0.01em] transition-opacity duration-300 ${
                     isActive
                       ? "text-[#2b2b2b] opacity-100"
-                      : "text-[#2b2b2b] opacity-40 hover:opacity-75"
+                      : "text-[#2b2b2b] opacity-35 hover:opacity-75"
                   }`}
                 >
-                  <span className="mr-1.5 font-mono text-[11px]">
-                    0{idx + 1}
-                  </span>
                   {item.label}
                 </button>
               );
             })}
           </nav>
-
-          <p className="shrink-0 whitespace-nowrap font-mono text-xs tracking-wider text-[#2b2b2b]/80">
-            0{activeIdx + 1} / 0{CHAPTERS.length}
-          </p>
         </div>
 
-        {/* Center stage: Frameless telemetry strip above + giant crossfading mix-blend-multiply display titles */}
-        <div className="relative z-10 my-auto flex w-full flex-col justify-center gap-4 sm:gap-8">
-          <div className="w-full">
-            <ContinuousTelemetry p={p} />
-          </div>
+        {/* Center stage: subtle sculptural tension arcs + monumental staggered display titles */}
+        <div className="relative z-10 my-auto flex w-full items-center">
+          <SculpturalTensionArcs p={p} />
 
-          <div className="relative h-[132px] w-full sm:h-[260px]">
+          <div className="relative h-[132px] w-full sm:h-[290px]">
             {CHAPTERS.map((ch, idx) => {
               const { weight, drift } = motions[idx];
               const isVisible = weight > 0.01;
@@ -471,9 +345,9 @@ export function PinnedShowcase() {
                   }}
                   className="pointer-events-none absolute inset-0 flex items-center mix-blend-multiply"
                 >
-                  <p className="w-full max-w-[1160px] select-none text-[clamp(3.1rem,10vw,9.4rem)] font-medium leading-[0.80] tracking-[-0.045em] text-[#2b2b2b]">
+                  <p className="w-full max-w-[1220px] select-none text-[clamp(3.3rem,11vw,10.5rem)] font-medium leading-[0.78] tracking-[-0.045em] text-[#2b2b2b]">
                     <span className="block">{ch.line1}</span>
-                    <span className="block pl-[18vw] sm:pl-[26vw]">
+                    <span className="block pl-[16vw] sm:pl-[24vw]">
                       {ch.line2}
                     </span>
                   </p>
@@ -483,8 +357,8 @@ export function PinnedShowcase() {
           </div>
         </div>
 
-        {/* Bottom bar: crossfading description/link (left) and vertical specs (right over crimson monolith) */}
-        <div className="relative z-20 grid grid-cols-1 items-end gap-5 sm:grid-cols-12 sm:gap-6">
+        {/* Bottom bar: sequential description/link (left) and vertical specs (right over crimson plane) */}
+        <div className="relative z-20 grid grid-cols-1 items-end gap-11 sm:grid-cols-12 sm:gap-6">
           <div className="relative min-h-[104px] sm:col-span-6 sm:min-h-[84px]">
             {CHAPTERS.map((ch, idx) => {
               const { textWeight, drift } = motions[idx];
@@ -500,7 +374,7 @@ export function PinnedShowcase() {
                     visibility: isVisible ? "visible" : "hidden",
                     pointerEvents: isDom ? "auto" : "none",
                   }}
-                  className="absolute inset-x-0 bottom-4 max-w-xs space-y-2.5 sm:bottom-0"
+                  className="absolute inset-x-0 bottom-0 max-w-xs space-y-2.5"
                 >
                   <p className="text-[13px] font-medium leading-[1.35] tracking-[-0.01em] text-[#2b2b2b] sm:text-[14px]">
                     {ch.description}
@@ -528,7 +402,7 @@ export function PinnedShowcase() {
             })}
           </div>
 
-          <div className="relative min-h-[104px] sm:col-span-6 sm:min-h-[156px]">
+          <div className="relative min-h-[116px] sm:col-span-6 sm:min-h-[160px]">
             {CHAPTERS.map((ch, idx) => {
               const { textWeight, drift } = motions[idx];
               const isDom = idx === activeIdx;
@@ -542,14 +416,14 @@ export function PinnedShowcase() {
                     transform: `translate3d(0, ${drift * -16}px, 0)`,
                     visibility: isVisible ? "visible" : "hidden",
                   }}
-                  className="absolute inset-x-0 bottom-0 grid grid-cols-2 gap-x-4 gap-y-2 sm:flex sm:flex-col sm:items-end sm:gap-y-2 sm:text-right"
+                  className="absolute inset-x-0 bottom-0 grid grid-cols-2 gap-x-4 gap-y-2 sm:flex sm:flex-col sm:items-end sm:gap-y-2.5 sm:text-right"
                 >
                   {ch.specs.map((spec) => (
                     <div key={spec.key}>
-                      <dt className="text-[10px] font-bold uppercase tracking-[0.06em] text-white/80">
+                      <dt className="text-[10px] font-bold uppercase tracking-[0.07em] text-white/75">
                         {spec.key}
                       </dt>
-                      <dd className="font-mono text-[12px] font-medium text-white sm:text-[13px]">
+                      <dd className="text-[13px] font-medium tabular-nums tracking-[-0.01em] text-white sm:text-[14px]">
                         {spec.value}
                       </dd>
                     </div>
@@ -563,14 +437,14 @@ export function PinnedShowcase() {
 
       {/* Reduced-motion fallback: stacked architectural bands */}
       <div className="hidden space-y-6 px-5 py-16 sm:px-10 motion-reduce:block">
-        {CHAPTERS.map((item, idx) => (
+        {CHAPTERS.map((item) => (
           <div
             key={item.id}
             className="mx-auto grid max-w-[1320px] grid-cols-1 gap-8 border border-[#2b2b2b]/20 bg-[#e2e2e2] p-6 sm:p-10 md:grid-cols-12"
           >
             <div className="space-y-4 md:col-span-7">
-              <p className="font-mono text-xs uppercase tracking-wider text-[#555555]">
-                0{idx + 1} · {item.label}
+              <p className="text-[12px] font-medium tracking-[-0.01em] text-[#555555]">
+                {item.label}
               </p>
               <h3 className="text-4xl font-medium tracking-[-0.04em] text-[#2b2b2b]">
                 {item.line1} {item.line2}
@@ -582,10 +456,10 @@ export function PinnedShowcase() {
             <dl className="grid grid-cols-2 gap-4 md:col-span-5">
               {item.specs.map((spec) => (
                 <div key={spec.key}>
-                  <dt className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#555555]">
+                  <dt className="text-[10px] font-bold uppercase tracking-[0.07em] text-[#555555]">
                     {spec.key}
                   </dt>
-                  <dd className="font-mono text-sm font-medium text-[#2b2b2b]">
+                  <dd className="text-sm font-medium tabular-nums text-[#2b2b2b]">
                     {spec.value}
                   </dd>
                 </div>
