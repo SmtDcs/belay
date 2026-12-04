@@ -22,8 +22,6 @@ interface Chapter {
   linkHref: string;
   external: boolean;
   specs: readonly ChapterSpec[];
-  range: readonly [number, number];
-  jumpP: number;
 }
 
 const CHAPTERS: readonly Chapter[] = [
@@ -44,8 +42,6 @@ const CHAPTERS: readonly Chapter[] = [
       { key: "Trigger HF", value: "1.20" },
       { key: "Target HF", value: "1.45" },
     ],
-    range: [0, 0.25],
-    jumpP: 0.11,
   },
   {
     id: "drop",
@@ -64,8 +60,6 @@ const CHAPTERS: readonly Chapter[] = [
       { key: "Aave liquidation", value: "HF < 1.00" },
       { key: "Penalty avoided", value: "5.00%" },
     ],
-    range: [0.25, 0.5],
-    jumpP: 0.38,
   },
   {
     id: "auction",
@@ -84,8 +78,6 @@ const CHAPTERS: readonly Chapter[] = [
       { key: "Winning bid", value: "1.23%" },
       { key: "Overshoot guard", value: "Target + 1%" },
     ],
-    range: [0.5, 0.75],
-    jumpP: 0.63,
   },
   {
     id: "proof",
@@ -104,8 +96,6 @@ const CHAPTERS: readonly Chapter[] = [
       { key: "Health factor", value: "1.1026 → 1.4474" },
       { key: "Fuji tx hash", value: "0x0e79…7af2" },
     ],
-    range: [0.75, 1.0],
-    jumpP: 0.89,
   },
 ];
 
@@ -122,58 +112,25 @@ function smoothstep(e0: number, e1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-function getChapterMotion(
-  p: number,
-  index: number,
-): { weight: number; textWeight: number; localP: number } {
-  const [start, end] = CHAPTERS[index].range;
-  const span = Math.max(1e-5, end - start);
-  const localP = clamp01((p - start) / span);
-
-  // Scene crossfade (brief soft blend without muddy text stacking)
-  let enter = 1;
-  if (index > 0) {
-    enter = smoothstep(start - 0.02, start + 0.035, p);
-  }
-  let exit = 1;
-  if (index < CHAPTERS.length - 1) {
-    exit = 1 - smoothstep(end - 0.035, end + 0.02, p);
-  }
-
-  // Left narrative text sequential fade (zero simultaneous overlap)
-  let textEnter = 1;
-  if (index > 0) {
-    textEnter = smoothstep(start + 0.006, start + 0.052, p);
-  }
-  let textExit = 1;
-  if (index < CHAPTERS.length - 1) {
-    textExit = 1 - smoothstep(end - 0.052, end - 0.006, p);
-  }
-
-  return {
-    weight: clamp01(Math.min(enter, exit)),
-    textWeight: clamp01(Math.min(textEnter, textExit)),
-    localP,
-  };
-}
-
-function computeTelemetry(p: number): {
+function computeTelemetry(
+  activeIdx: number,
+  stageProgress: number,
+): {
   avaxPrice: number;
   hf: number;
   statusLabel: string;
   statusTone: "neutral" | "crimson" | "emerald";
 } {
-  if (p < 0.25) {
-    const t = smoothstep(0.0, 0.24, p);
+  if (activeIdx === 0) {
     return {
       avaxPrice: 27.1,
       hf: 1.45,
-      statusLabel: t > 0.35 ? "ARMED" : "RULE DRAFT",
+      statusLabel: stageProgress > 0.35 ? "ARMED" : "RULE DRAFT",
       statusTone: "neutral",
     };
   }
-  if (p < 0.5) {
-    const t = smoothstep(0.27, 0.48, p);
+  if (activeIdx === 1) {
+    const t = smoothstep(0.06, 0.84, stageProgress);
     const avaxPrice = lerp(27.1, 20.6, t);
     const hf = lerp(1.45, 1.1026, t);
     return {
@@ -183,28 +140,28 @@ function computeTelemetry(p: number): {
       statusTone: hf < 1.2 ? "crimson" : "neutral",
     };
   }
-  if (p < 0.75) {
-    const t = smoothstep(0.515, 0.69, p);
+  if (activeIdx === 2) {
+    const t = smoothstep(0.06, 0.76, stageProgress);
     const bonus = lerp(0.5, 1.23, t);
     return {
       avaxPrice: 20.6,
       hf: 1.1026,
-      statusLabel: t >= 0.99 ? "AUCTION · 1.23% WON" : `AUCTION · ${bonus.toFixed(2)}% BID`,
+      statusLabel:
+        bonus >= 1.225 ? "AUCTION · 1.23% WON" : `AUCTION · ${bonus.toFixed(2)}% BID`,
       statusTone: "crimson",
     };
   }
-  const t = smoothstep(0.76, 0.91, p);
+  const t = smoothstep(0.04, 0.64, stageProgress);
   const hf = lerp(1.1026, 1.4474, t);
   return {
     avaxPrice: 20.6,
     hf,
-    statusLabel: t > 0.8 ? "RESCUED · TARGET RESTORED" : "SETTLING ATOMIC TX",
-    statusTone: t > 0.8 ? "emerald" : "crimson",
+    statusLabel: t >= 0.96 ? "RESCUED · TARGET RESTORED" : "SETTLING ATOMIC TX",
+    statusTone: t >= 0.96 ? "emerald" : "crimson",
   };
 }
 
 function hfToGaugeY(hf: number): number {
-  // Maps HF 1.55 (top y=74) down to HF 0.95 (bottom y=322)
   const norm = clamp01((1.55 - hf) / (1.55 - 0.95));
   return 74 + norm * 248;
 }
@@ -231,7 +188,6 @@ function HealthFactorGauge({
 
   return (
     <g>
-      {/* Right-hand rail container */}
       <rect
         x="568"
         y="34"
@@ -254,7 +210,6 @@ function HealthFactorGauge({
         HF GAUGE
       </text>
 
-      {/* Safe band 1.55 -> 1.20 */}
       <rect
         x="592"
         y={74}
@@ -262,7 +217,6 @@ function HealthFactorGauge({
         height={triggerY - 74}
         fill="#e5e5e5"
       />
-      {/* Guarded rescue band 1.20 -> 1.00 */}
       <rect
         x="592"
         y={triggerY}
@@ -271,7 +225,6 @@ function HealthFactorGauge({
         fill="#e41613"
         fillOpacity="0.18"
       />
-      {/* Liquidation cliff < 1.00 */}
       <rect
         x="592"
         y={liqY}
@@ -280,7 +233,6 @@ function HealthFactorGauge({
         fill={`url(#${uid}-hatch)`}
       />
 
-      {/* Target 1.45 line */}
       <line
         x1="586"
         y1={targetY}
@@ -300,7 +252,6 @@ function HealthFactorGauge({
         1.45 TARGET
       </text>
 
-      {/* Trigger 1.20 line */}
       <line
         x1="586"
         y1={triggerY}
@@ -321,7 +272,6 @@ function HealthFactorGauge({
         1.20 TRIGGER
       </text>
 
-      {/* Liq 1.00 line */}
       <line
         x1="586"
         y1={liqY}
@@ -341,7 +291,6 @@ function HealthFactorGauge({
         1.00 LIQ −5%
       </text>
 
-      {/* Live HF needle */}
       <line
         x1="582"
         y1={markerY}
@@ -375,8 +324,8 @@ function HealthFactorGauge({
 }
 
 function SceneRuleCap({ localP, uid }: { localP: number; uid: string }) {
-  const linkProgress = smoothstep(0.12, 0.72, localP);
-  const cardGlow = smoothstep(0.35, 0.85, localP);
+  const linkProgress = smoothstep(0.08, 0.72, localP);
+  const cardGlow = smoothstep(0.25, 0.85, localP);
   const pulseX = lerp(246, 316, (localP * 1.35) % 1);
 
   return (
@@ -393,7 +342,6 @@ function SceneRuleCap({ localP, uid }: { localP: number; uid: string }) {
         NON-CUSTODIAL RULE AUTHORIZATION
       </text>
 
-      {/* Left card: Borrower Wallet */}
       <rect
         x="28"
         y="76"
@@ -426,19 +374,40 @@ function SceneRuleCap({ localP, uid }: { localP: number; uid: string }) {
         Aave V3 Position
       </text>
 
-      <line x1="46" y1="146" x2="226" y2="146" stroke="#2b2b2b" strokeOpacity="0.12" />
+      <line
+        x1="46"
+        y1="146"
+        x2="226"
+        y2="146"
+        stroke="#2b2b2b"
+        strokeOpacity="0.12"
+      />
 
       <text x="46" y="172" fontSize="10" fill="#6e6e6e" className="font-mono">
         COLLATERAL
       </text>
-      <text x="46" y="191" fontSize="14" fontWeight="600" fill="#2b2b2b" className="font-sans">
+      <text
+        x="46"
+        y="191"
+        fontSize="14"
+        fontWeight="600"
+        fill="#2b2b2b"
+        className="font-sans"
+      >
         aWAVAX Supplied
       </text>
 
       <text x="46" y="224" fontSize="10" fill="#6e6e6e" className="font-mono">
         OPEN DEBT
       </text>
-      <text x="46" y="243" fontSize="14" fontWeight="600" fill="#2b2b2b" className="font-sans">
+      <text
+        x="46"
+        y="243"
+        fontSize="14"
+        fontWeight="600"
+        fill="#2b2b2b"
+        className="font-sans"
+      >
         Circle USDC
       </text>
 
@@ -464,7 +433,6 @@ function SceneRuleCap({ localP, uid }: { localP: number; uid: string }) {
         ZERO CUSTODY · YOUR KEYS
       </text>
 
-      {/* Connecting bounded cap line */}
       <line
         x1="244"
         y1="202"
@@ -497,7 +465,6 @@ function SceneRuleCap({ localP, uid }: { localP: number; uid: string }) {
         BOUNDED CAP
       </text>
 
-      {/* Middle card: RescueBid.sol Rule */}
       <rect
         x="318"
         y="76"
@@ -505,7 +472,7 @@ function SceneRuleCap({ localP, uid }: { localP: number; uid: string }) {
         height="252"
         rx="2"
         fill="#ffffff"
-        stroke={cardGlow > 0.5 ? "#2b2b2b" : "#2b2b2b"}
+        stroke="#2b2b2b"
         strokeOpacity={lerp(0.2, 0.85, cardGlow)}
         strokeWidth="1.25"
       />
@@ -532,7 +499,6 @@ function SceneRuleCap({ localP, uid }: { localP: number; uid: string }) {
         Strict Execution Bounds
       </text>
 
-      {/* Parameter rows lighting up */}
       {[
         { label: "TRIGGER HF", val: "1.20", y: 158, threshold: 0.25 },
         { label: "TARGET HF", val: "1.45", y: 204, threshold: 0.45 },
@@ -576,13 +542,7 @@ function SceneRuleCap({ localP, uid }: { localP: number; uid: string }) {
         );
       })}
 
-      <text
-        x="336"
-        y="311"
-        fontSize="10.5"
-        fill="#6e6e6e"
-        className="font-sans"
-      >
+      <text x="336" y="311" fontSize="10.5" fill="#6e6e6e" className="font-sans">
         Revocable any block · Zero admin keys
       </text>
 
@@ -592,11 +552,10 @@ function SceneRuleCap({ localP, uid }: { localP: number; uid: string }) {
 }
 
 function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
-  const dropProgress = smoothstep(0.08, 0.85, localP);
+  const dropProgress = smoothstep(0.06, 0.84, localP);
   const hf = lerp(1.45, 1.1026, dropProgress);
   const triggerCrossed = smoothstep(0.45, 0.62, dropProgress);
 
-  // Curve points inside chart area x: [36..536], y: [82..326]
   const startX = 52;
   const startY = hfToGaugeY(1.45);
   const midX = 278;
@@ -632,7 +591,6 @@ function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
         AVAX MARKET DOWNTURN · EARLY GUARDRAIL
       </text>
 
-      {/* Chart background frame */}
       <rect
         x="28"
         y="66"
@@ -644,7 +602,6 @@ function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
         strokeOpacity="0.14"
       />
 
-      {/* Danger cliff shading below 1.00 */}
       <rect
         x="28"
         y={liqY}
@@ -653,7 +610,6 @@ function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
         fill={`url(#${uid}-hatch)`}
       />
 
-      {/* Trigger 1.20 threshold */}
       <line
         x1="28"
         y1={triggerY}
@@ -674,7 +630,6 @@ function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
         1.20 BELAY TRIGGER
       </text>
 
-      {/* Aave 1.00 liquidation threshold */}
       <line
         x1="28"
         y1={liqY}
@@ -694,7 +649,6 @@ function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
         1.00 AAVE LIQUIDATION CLIFF (−5.00% PENALTY)
       </text>
 
-      {/* Without Belay projected liquidation path */}
       <path
         d={`M ${endX} ${endY} L ${crashX} ${crashY}`}
         stroke="#e41613"
@@ -715,7 +669,6 @@ function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
         WITHOUT BELAY (−5% SLASH)
       </text>
 
-      {/* Faint reference track */}
       <path
         d={`M ${startX} ${startY} L ${midX} ${midY} L ${endX} ${endY}`}
         stroke="#2b2b2b"
@@ -724,7 +677,6 @@ function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
         fill="none"
       />
 
-      {/* Active falling HF line */}
       <path
         d={
           dropProgress < 0.52
@@ -736,7 +688,6 @@ function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
         fill="none"
       />
 
-      {/* Start label */}
       <circle cx={startX} cy={startY} r="4.5" fill="#2b2b2b" />
       <text
         x={startX + 10}
@@ -749,7 +700,6 @@ function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
         HF 1.45 ($27.10 AVAX)
       </text>
 
-      {/* Trigger crossing pulse */}
       {triggerCrossed > 0.05 && (
         <g opacity={triggerCrossed}>
           <circle
@@ -782,7 +732,6 @@ function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
         </g>
       )}
 
-      {/* Live cursor */}
       <circle
         cx={curX}
         cy={curY}
@@ -827,16 +776,13 @@ function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
 function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
   const auctionP = smoothstep(0.06, 0.76, localP);
 
-  // Reverse Dutch curve area x: [68..524], y: [88..316]
-  // Y maps Bonus 5.2% (y=88) down to 0.0% (y=316) so top label sits cleanly above 5.00% line
   const bonusToY = (b: number) => 316 - (b / 5.2) * (316 - 88);
-  const startX = 82; // HF 1.20
-  const endX = 504; // HF 1.00
+  const startX = 82;
+  const endX = 504;
   const startY = bonusToY(0.5);
   const endY = bonusToY(2.0);
   const aaveY = bonusToY(5.0);
 
-  // Winning bid executed at HF 1.1026 => (1.20 - 1.1026) / 0.20 = 0.487 of ramp => 1.23% bonus
   const winT = 0.487;
   const cursorT = lerp(0.05, winT, auctionP);
   const cursorX = lerp(startX, endX, cursorT);
@@ -869,7 +815,6 @@ function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
         strokeOpacity="0.14"
       />
 
-      {/* Aave 5.00% penalty ceiling */}
       <line
         x1="68"
         y1={aaveY}
@@ -889,14 +834,19 @@ function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
         AAVE LIQUIDATION PENALTY: 5.00%
       </text>
 
-      {/* Hatched saved region between 5% line and auction ramp */}
       <polygon
         points={`${startX},${aaveY} ${endX},${aaveY} ${endX},${endY} ${startX},${startY}`}
         fill={`url(#${uid}-saved)`}
       />
 
-      {/* Baseline axis */}
-      <line x1="68" y1="316" x2="524" y2="316" stroke="#2b2b2b" strokeOpacity="0.25" />
+      <line
+        x1="68"
+        y1="316"
+        x2="524"
+        y2="316"
+        stroke="#2b2b2b"
+        strokeOpacity="0.25"
+      />
       <text x="82" y="332" fontSize="10" fill="#6e6e6e" className="font-mono">
         HF 1.20 (0.50%)
       </text>
@@ -911,7 +861,6 @@ function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
         HF 1.00 (2.00% MAX)
       </text>
 
-      {/* Full Reverse Dutch curve guide */}
       <line
         x1={startX}
         y1={startY}
@@ -922,7 +871,6 @@ function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
         strokeWidth="2"
       />
 
-      {/* Traced portion of curve */}
       <line
         x1={startX}
         y1={startY}
@@ -932,9 +880,13 @@ function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
         strokeWidth="3.2"
       />
 
-      {/* Slower competing keeper markers along the later curve */}
       <g opacity={0.45}>
-        <circle cx={lerp(startX, endX, 0.7)} cy={lerp(startY, endY, 0.7)} r="3.5" fill="#6e6e6e" />
+        <circle
+          cx={lerp(startX, endX, 0.7)}
+          cy={lerp(startY, endY, 0.7)}
+          r="3.5"
+          fill="#6e6e6e"
+        />
         <text
           x={lerp(startX, endX, 0.7) + 8}
           y={lerp(startY, endY, 0.7) + 14}
@@ -944,7 +896,12 @@ function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
         >
           Keeper 02 (1.55%)
         </text>
-        <circle cx={lerp(startX, endX, 0.9)} cy={lerp(startY, endY, 0.9)} r="3.5" fill="#6e6e6e" />
+        <circle
+          cx={lerp(startX, endX, 0.9)}
+          cy={lerp(startY, endY, 0.9)}
+          r="3.5"
+          fill="#6e6e6e"
+        />
         <text
           x={lerp(startX, endX, 0.9) - 8}
           y={lerp(startY, endY, 0.9) - 10}
@@ -957,7 +914,6 @@ function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
         </text>
       </g>
 
-      {/* Vertical savings bracket at cursor */}
       <line
         x1={cursorX}
         y1={aaveY}
@@ -989,7 +945,6 @@ function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
         SAVES {(5.0 - currentBonus).toFixed(2)}% VS AAVE
       </text>
 
-      {/* Active Keeper 01 winning point */}
       <circle
         cx={cursorX}
         cy={cursorY}
@@ -1027,10 +982,18 @@ function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
   );
 }
 
-function SceneAtomicRescue({ localP, uid }: { localP: number; uid: string }) {
+function SceneAtomicRescue({
+  localP,
+  flowPhase,
+  uid,
+}: {
+  localP: number;
+  flowPhase: number;
+  uid: string;
+}) {
   const settleP = smoothstep(0.04, 0.64, localP);
   const hf = lerp(1.1026, 1.4474, settleP);
-  const flowDashOffset = -localP * 48;
+  const flowDashOffset = -(localP * 48 + flowPhase * 28);
 
   return (
     <g>
@@ -1046,7 +1009,6 @@ function SceneAtomicRescue({ localP, uid }: { localP: number; uid: string }) {
         1 ATOMIC TX · ZERO CUSTODY · FUJI 0x0e79…7af2
       </text>
 
-      {/* Node 1: Winning Keeper */}
       <rect
         x="28"
         y="86"
@@ -1142,7 +1104,6 @@ function SceneAtomicRescue({ localP, uid }: { localP: number; uid: string }) {
         aWAVAX + 1.23%
       </text>
 
-      {/* Node 2: RescueBid.sol Router */}
       <rect
         x="218"
         y="86"
@@ -1239,7 +1200,6 @@ function SceneAtomicRescue({ localP, uid }: { localP: number; uid: string }) {
         {hf.toFixed(4)}
       </text>
 
-      {/* Node 3: Aave V3 Pool */}
       <rect
         x="428"
         y="86"
@@ -1315,7 +1275,6 @@ function SceneAtomicRescue({ localP, uid }: { localP: number; uid: string }) {
         3.77%
       </text>
 
-      {/* Top settlement flow: Keeper -> RescueBid -> Aave (1. Repay USDC) */}
       <line
         x1="154"
         y1="152"
@@ -1349,7 +1308,6 @@ function SceneAtomicRescue({ localP, uid }: { localP: number; uid: string }) {
         1. REPAY DEBT (0.737621 USDC) →
       </text>
 
-      {/* Bottom settlement flow: Aave -> RescueBid -> Keeper (2. Collateral + 1.23%) */}
       <line
         x1="428"
         y1="254"
@@ -1391,10 +1349,12 @@ function SceneAtomicRescue({ localP, uid }: { localP: number; uid: string }) {
 function StageVisual({
   chapterIndex,
   localP,
+  flowPhase,
   uid,
 }: {
   chapterIndex: number;
   localP: number;
+  flowPhase: number;
   uid: string;
 }) {
   if (chapterIndex === 0) {
@@ -1406,7 +1366,9 @@ function StageVisual({
   if (chapterIndex === 2) {
     return <SceneKeeperAuction localP={localP} uid={uid} />;
   }
-  return <SceneAtomicRescue localP={localP} uid={uid} />;
+  return (
+    <SceneAtomicRescue localP={localP} flowPhase={flowPhase} uid={uid} />
+  );
 }
 
 function SvgDefs({ uid }: { uid: string }) {
@@ -1452,93 +1414,216 @@ function SvgDefs({ uid }: { uid: string }) {
 
 export function PinnedShowcase() {
   const uid = useId().replace(/:/g, "");
-  const sectionRef = useRef<HTMLElement>(null);
-  const targetPRef = useRef(0);
-  const currentPRef = useRef(0);
-  const [p, setP] = useState(0);
+  const stepRefs = useRef<(HTMLElement | null)[]>([]);
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [stageProgress, setStageProgress] = useState(1);
+  const [flowPhase, setFlowPhase] = useState(0);
 
+  // Detect active left-column chapter smoothly from natural scroll position
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return;
-    }
-
     let rafId = 0;
 
-    const measureTarget = () => {
-      const el = sectionRef.current;
-      if (!el) return;
-      const rect = el.getBoundingClientRect();
-      const travel = Math.max(1, rect.height - window.innerHeight);
-      targetPRef.current = clamp01(-rect.top / travel);
+    const measureActive = () => {
+      rafId = 0;
+      const focalY = window.innerHeight * 0.45;
+      let bestIdx = 0;
+      let bestDist = Infinity;
+
+      stepRefs.current.forEach((el, idx) => {
+        if (!el) return;
+        const rect = el.getBoundingClientRect();
+        const center = rect.top + rect.height * 0.5;
+        const dist = Math.abs(center - focalY);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestIdx = idx;
+        }
+      });
+
+      setActiveIdx((prev) => (prev === bestIdx ? prev : bestIdx));
     };
 
-    const tick = () => {
-      const diff = targetPRef.current - currentPRef.current;
-      if (Math.abs(diff) > 0.0004) {
-        currentPRef.current += diff * 0.14;
-        setP(currentPRef.current);
-        rafId = window.requestAnimationFrame(tick);
-      } else {
-        currentPRef.current = targetPRef.current;
-        setP(currentPRef.current);
-        rafId = 0;
-      }
-    };
-
-    const onScroll = () => {
-      measureTarget();
+    const scheduleMeasure = () => {
       if (rafId === 0) {
-        rafId = window.requestAnimationFrame(tick);
+        rafId = window.requestAnimationFrame(measureActive);
       }
     };
 
-    measureTarget();
-    currentPRef.current = targetPRef.current;
-    onScroll();
-
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
+    scheduleMeasure();
+    window.addEventListener("scroll", scheduleMeasure, { passive: true });
+    window.addEventListener("resize", scheduleMeasure, { passive: true });
 
     return () => {
       if (rafId !== 0) window.cancelAnimationFrame(rafId);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("scroll", scheduleMeasure);
+      window.removeEventListener("resize", scheduleMeasure);
     };
   }, []);
 
-  const jumpToChapter = (jumpP: number) => {
-    const el = sectionRef.current;
+  // Time-eased 650ms animation whenever active stage changes (guarantees full crisp settle)
+  useEffect(() => {
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    let rafId = 0;
+    const durationMs = 650;
+    let startTime = 0;
+
+    const step = (now: number) => {
+      if (reducedMotion) {
+        setStageProgress(1);
+        return;
+      }
+      if (startTime === 0) startTime = now;
+      const t = clamp01((now - startTime) / durationMs);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setStageProgress(eased);
+      if (t < 1) {
+        rafId = window.requestAnimationFrame(step);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(step);
+    return () => {
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+    };
+  }, [activeIdx]);
+
+  // Subtle living settlement flow while resting on Stage 04
+  useEffect(() => {
+    if (activeIdx !== 3) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    let rafId = 0;
+    let start = 0;
+
+    const tick = (now: number) => {
+      if (start === 0) start = now;
+      setFlowPhase((now - start) / 1000);
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => {
+      if (rafId !== 0) window.cancelAnimationFrame(rafId);
+    };
+  }, [activeIdx]);
+
+  const scrollToChapter = (idx: number) => {
+    const el = stepRefs.current[idx];
     if (!el) return;
-    const top = window.scrollY + el.getBoundingClientRect().top;
-    const travel = Math.max(1, el.offsetHeight - window.innerHeight);
-    const dest = top + travel * clamp01(jumpP);
+    const dest =
+      window.scrollY + el.getBoundingClientRect().top - window.innerHeight * 0.22;
     window.dispatchEvent(
       new CustomEvent("belay:scrollto", { detail: { target: dest, offset: 0 } }),
     );
   };
 
-  const motions = CHAPTERS.map((_, idx) => getChapterMotion(p, idx));
-  let activeIdx = 0;
-  for (let i = 1; i < motions.length; i++) {
-    if (motions[i].weight > motions[activeIdx].weight) activeIdx = i;
-  }
-
-  const telemetry = computeTelemetry(p);
+  const telemetry = computeTelemetry(activeIdx, stageProgress);
+  const progressPct = ((activeIdx + 1) / CHAPTERS.length) * 100;
 
   return (
     <section
       id="walkthrough"
-      ref={sectionRef}
-      className="relative z-10 bg-[#ebebeb] text-[#2b2b2b] lg:h-[440vh] motion-reduce:h-auto"
+      className="relative z-10 border-y border-[#2b2b2b]/12 bg-[#ebebeb] px-5 py-16 text-[#2b2b2b] sm:px-8 lg:px-12 lg:py-24"
     >
-      {/* Desktop Sticky Interactive Mechanism Stage */}
-      <div className="sticky top-0 hidden h-[100dvh] w-full flex-col justify-between overflow-hidden px-8 pt-[86px] pb-7 xl:px-12 lg:flex motion-reduce:hidden">
-        <div className="mx-auto flex h-full w-full max-w-[1320px] flex-col justify-between gap-5">
-          {/* Top 4-stage clickable progress rail */}
-          <div className="relative shrink-0 border-b border-[#2b2b2b]/15 pb-3">
+      <div className="mx-auto grid max-w-[1320px] grid-cols-1 gap-10 lg:grid-cols-12 lg:items-start lg:gap-12">
+        {/* Left column: natural-scrolling chapters (desktop rail + mobile full cards) */}
+        <div className="space-y-6 lg:col-span-5 lg:space-y-0">
+          {CHAPTERS.map((ch, idx) => {
+            const isActive = idx === activeIdx;
+            return (
+              <article
+                key={ch.id}
+                ref={(el) => {
+                  stepRefs.current[idx] = el;
+                }}
+                onClick={(e) => {
+                  if (window.innerWidth < 1024) return;
+                  if ((e.target as HTMLElement).closest("a, button")) return;
+                  scrollToChapter(idx);
+                }}
+                className={`border border-[#2b2b2b]/15 bg-white p-5 transition-all duration-500 sm:p-7 lg:flex lg:min-h-[58vh] lg:cursor-pointer lg:flex-col lg:justify-center lg:border-0 lg:border-l-2 lg:bg-transparent lg:py-12 lg:pl-7 lg:pr-2 ${
+                  isActive
+                    ? "lg:border-[#e41613] lg:opacity-100"
+                    : "lg:border-[#2b2b2b]/15 lg:opacity-40 lg:hover:opacity-75"
+                }`}
+              >
+                <div className="space-y-3">
+                  <p className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#e41613]">
+                    {ch.kicker}
+                  </p>
+                  <h3 className="text-[clamp(1.65rem,2.9vw,2.65rem)] font-medium leading-[1.04] tracking-[-0.035em] text-[#2b2b2b]">
+                    {ch.title}
+                  </h3>
+                  <p className="max-w-md text-[14px] leading-[1.55] text-[#4a4a4a] sm:text-[15px]">
+                    {ch.description}
+                  </p>
+                </div>
+
+                {/* Inline diagram for mobile & tablet (< lg) */}
+                <div className="mt-5 border border-[#2b2b2b]/12 bg-[#fafafa] p-2 lg:hidden">
+                  <svg
+                    viewBox="0 0 720 390"
+                    role="img"
+                    aria-label={ch.title}
+                    className="h-auto w-full"
+                  >
+                    <SvgDefs uid={`${uid}-m-${idx}`} />
+                    <StageVisual
+                      chapterIndex={idx}
+                      localP={1}
+                      flowPhase={0}
+                      uid={`${uid}-m-${idx}`}
+                    />
+                  </svg>
+                </div>
+
+                <dl className="mt-6 grid grid-cols-2 gap-x-5 gap-y-4 border-t border-[#2b2b2b]/15 pt-4">
+                  {ch.specs.map((spec) => (
+                    <div key={spec.key}>
+                      <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.07em] text-[#6e6e6e]">
+                        {spec.key}
+                      </dt>
+                      <dd className="mt-0.5 text-[13px] font-medium tabular-nums tracking-[-0.01em] text-[#2b2b2b] sm:text-[14px]">
+                        {spec.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+
+                <div className="mt-5">
+                  {ch.external ? (
+                    <a
+                      href={ch.linkHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="belay-link text-[13px]"
+                    >
+                      {ch.linkLabel}
+                    </a>
+                  ) : ch.linkHref.startsWith("#") ? (
+                    <a href={ch.linkHref} className="belay-link text-[13px]">
+                      {ch.linkLabel}
+                    </a>
+                  ) : (
+                    <Link href={ch.linkHref} className="belay-link text-[13px]">
+                      {ch.linkLabel}
+                    </Link>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Right column: sticky architectural live mechanism plate on desktop (lg+) */}
+        <div className="hidden lg:sticky lg:top-[104px] lg:col-span-7 lg:block">
+          <div className="flex flex-col border border-[#2b2b2b]/15 bg-white shadow-[0_14px_40px_rgba(0,0,0,0.04)]">
+            {/* Clickable 4-step tab bar */}
             <nav
               aria-label="Walkthrough stages"
-              className="grid grid-cols-4 gap-4"
+              className="grid grid-cols-4 border-b border-[#2b2b2b]/12 bg-[#fafafa]"
             >
               {CHAPTERS.map((item, idx) => {
                 const isActive = idx === activeIdx;
@@ -1546,289 +1631,139 @@ export function PinnedShowcase() {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => jumpToChapter(item.jumpP)}
-                    className={`flex cursor-pointer items-center gap-2.5 text-left transition-opacity duration-300 ${
+                    onClick={() => scrollToChapter(idx)}
+                    className={`relative flex cursor-pointer items-center gap-2 px-4 py-3 text-left transition-colors ${
                       isActive
-                        ? "text-[#2b2b2b] opacity-100"
-                        : "text-[#6e6e6e] opacity-60 hover:opacity-100"
+                        ? "bg-white text-[#2b2b2b]"
+                        : "text-[#6e6e6e] hover:bg-white/60 hover:text-[#2b2b2b]"
                     }`}
                   >
                     <span
-                      className={`font-mono text-[11px] font-bold ${
+                      className={`font-mono text-[10px] font-bold ${
                         isActive ? "text-[#e41613]" : "text-[#6e6e6e]"
                       }`}
                     >
                       {item.step}
                     </span>
-                    <span className="text-[13px] font-medium tracking-[-0.01em]">
+                    <span className="truncate text-[12px] font-medium tracking-[-0.01em]">
                       {item.tabLabel}
                     </span>
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 bottom-0 h-[2px] bg-[#e41613]"
+                      />
+                    )}
                   </button>
                 );
               })}
             </nav>
-            <div className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-transparent">
-              <div
-                className="h-full bg-[#e41613] transition-[width] duration-75"
-                style={{ width: `${(p * 100).toFixed(2)}%` }}
-              />
-            </div>
-          </div>
 
-          {/* 12-column split body: sequential story (left) + live visual plate (right) */}
-          <div className="grid min-h-0 flex-1 grid-cols-12 items-center gap-8 xl:gap-10">
-            {/* Left 5 columns: Non-overlapping narrative + 2x2 specs + CTA */}
-            <div className="relative col-span-5 h-full max-h-[500px]">
+            {/* Live telemetry header strip */}
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2b2b2b]/12 px-5 py-3.5">
+              <div className="flex items-center gap-3">
+                <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#6e6e6e]">
+                  AAVE V3 · aWAVAX / USDC
+                </span>
+                <span
+                  className={`border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.06em] ${
+                    telemetry.statusTone === "emerald"
+                      ? "border-[#166534]/35 bg-[#ecfdf5] text-[#166534]"
+                      : telemetry.statusTone === "crimson"
+                        ? "border-[#e41613]/35 bg-[#e41613]/10 text-[#e41613]"
+                        : "border-[#2b2b2b]/20 bg-[#f7f7f7] text-[#2b2b2b]"
+                  }`}
+                >
+                  {telemetry.statusLabel}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-6">
+                <div className="text-right">
+                  <p className="font-mono text-[9px] uppercase tracking-[0.07em] text-[#6e6e6e]">
+                    AVAX / USD
+                  </p>
+                  <p className="font-mono text-[13px] font-bold tabular-nums text-[#2b2b2b]">
+                    ${telemetry.avaxPrice.toFixed(2)}
+                  </p>
+                </div>
+                <div className="h-6 w-px bg-[#2b2b2b]/12" />
+                <div className="text-right">
+                  <p className="font-mono text-[9px] uppercase tracking-[0.07em] text-[#6e6e6e]">
+                    HEALTH FACTOR
+                  </p>
+                  <p
+                    className={`font-serif text-[26px] leading-none tabular-nums ${
+                      telemetry.statusTone === "emerald"
+                        ? "text-[#166534]"
+                        : telemetry.statusTone === "crimson"
+                          ? "text-[#e41613]"
+                          : "text-[#2b2b2b]"
+                    }`}
+                  >
+                    {Math.abs(telemetry.hf - 1.45) < 0.0005
+                      ? "1.45"
+                      : telemetry.hf.toFixed(4)}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Center animated SVG stage */}
+            <div className="relative aspect-[720/390] w-full bg-white p-3">
               {CHAPTERS.map((ch, idx) => {
-                const { textWeight } = motions[idx];
-                const isDom = idx === activeIdx;
-                const isVisible = textWeight > 0.01;
+                const isActive = idx === activeIdx;
                 return (
                   <div
                     key={ch.id}
-                    aria-hidden={!isDom}
-                    style={{
-                      opacity: textWeight,
-                      transform: `translate3d(0, ${(1 - textWeight) * 14}px, 0)`,
-                      visibility: isVisible ? "visible" : "hidden",
-                      pointerEvents: isDom ? "auto" : "none",
-                    }}
-                    className="absolute inset-0 flex flex-col justify-between py-2"
+                    aria-hidden={!isActive}
+                    className={`absolute inset-0 flex items-center justify-center p-3 transition-opacity duration-300 ${
+                      isActive
+                        ? "opacity-100 pointer-events-auto"
+                        : "opacity-0 pointer-events-none"
+                    }`}
                   >
-                    <div className="space-y-4">
-                      <p className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#e41613]">
-                        {ch.kicker}
-                      </p>
-                      <h3 className="text-[clamp(2rem,3.3vw,3.1rem)] font-medium leading-[1.0] tracking-[-0.04em] text-[#2b2b2b]">
-                        {ch.title}
-                      </h3>
-                      <p className="max-w-md text-[15px] leading-[1.55] text-[#4a4a4a]">
-                        {ch.description}
-                      </p>
-                    </div>
-
-                    <div className="space-y-6">
-                      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-[#2b2b2b]/15 pt-5">
-                        {ch.specs.map((spec) => (
-                          <div key={spec.key}>
-                            <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.07em] text-[#6e6e6e]">
-                              {spec.key}
-                            </dt>
-                            <dd className="mt-1 text-[14px] font-medium tabular-nums tracking-[-0.01em] text-[#2b2b2b]">
-                              {spec.value}
-                            </dd>
-                          </div>
-                        ))}
-                      </dl>
-
-                      <div>
-                        {ch.external ? (
-                          <a
-                            href={ch.linkHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="belay-link text-[13px]"
-                          >
-                            {ch.linkLabel}
-                          </a>
-                        ) : ch.linkHref.startsWith("#") ? (
-                          <a href={ch.linkHref} className="belay-link text-[13px]">
-                            {ch.linkLabel}
-                          </a>
-                        ) : (
-                          <Link
-                            href={ch.linkHref}
-                            className="belay-link text-[13px]"
-                          >
-                            {ch.linkLabel}
-                          </Link>
-                        )}
-                      </div>
-                    </div>
+                    <svg
+                      viewBox="0 0 720 390"
+                      role="img"
+                      aria-label={ch.title}
+                      className="h-full w-full"
+                    >
+                      <SvgDefs uid={`${uid}-d-${idx}`} />
+                      <StageVisual
+                        chapterIndex={idx}
+                        localP={isActive ? stageProgress : 1}
+                        flowPhase={idx === 3 ? flowPhase : 0}
+                        uid={`${uid}-d-${idx}`}
+                      />
+                    </svg>
                   </div>
                 );
               })}
             </div>
 
-            {/* Right 7 columns: Live Protocol Mechanism Plate */}
-            <div className="col-span-7 flex h-full max-h-[540px] flex-col border border-[#2b2b2b]/15 bg-white shadow-[0_14px_40px_rgba(0,0,0,0.04)]">
-              {/* Telemetry header */}
-              <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#2b2b2b]/12 px-5 py-3.5">
-                <div className="flex items-center gap-3">
-                  <span className="font-mono text-[10px] font-bold uppercase tracking-[0.08em] text-[#6e6e6e]">
-                    AAVE V3 · aWAVAX / USDC
-                  </span>
-                  <span
-                    className={`border px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.06em] ${
-                      telemetry.statusTone === "emerald"
-                        ? "border-[#166534]/35 bg-[#ecfdf5] text-[#166534]"
-                        : telemetry.statusTone === "crimson"
-                          ? "border-[#e41613]/35 bg-[#e41613]/10 text-[#e41613]"
-                          : "border-[#2b2b2b]/20 bg-[#f7f7f7] text-[#2b2b2b]"
-                    }`}
-                  >
-                    {telemetry.statusLabel}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-6">
-                  <div className="text-right">
-                    <p className="font-mono text-[9px] uppercase tracking-[0.07em] text-[#6e6e6e]">
-                      AVAX / USD
-                    </p>
-                    <p className="font-mono text-[13px] font-bold tabular-nums text-[#2b2b2b]">
-                      ${telemetry.avaxPrice.toFixed(2)}
-                    </p>
-                  </div>
-                  <div className="h-6 w-px bg-[#2b2b2b]/12" />
-                  <div className="text-right">
-                    <p className="font-mono text-[9px] uppercase tracking-[0.07em] text-[#6e6e6e]">
-                      HEALTH FACTOR
-                    </p>
-                    <p
-                      className={`font-serif text-[26px] leading-none tabular-nums ${
-                        telemetry.statusTone === "emerald"
-                          ? "text-[#166534]"
-                          : telemetry.statusTone === "crimson"
-                            ? "text-[#e41613]"
-                            : "text-[#2b2b2b]"
-                      }`}
-                    >
-                      {telemetry.hf.toFixed(telemetry.hf < 1.3 || p >= 0.75 ? 4 : 2)}
-                    </p>
-                  </div>
-                </div>
+            {/* Footer journey ribbon */}
+            <div className="border-t border-[#2b2b2b]/12 bg-[#f7f7f7] px-5 py-3">
+              <div className="relative mb-2 h-1.5 w-full bg-[#e5e5e5]">
+                <div
+                  className="h-full bg-[#e41613] transition-[width] duration-500 ease-out"
+                  style={{ width: `${progressPct}%` }}
+                />
+                <div
+                  className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 border border-white bg-[#2b2b2b] transition-[left] duration-500 ease-out"
+                  style={{ left: `${progressPct}%` }}
+                />
               </div>
-
-              {/* Center animated SVG stage */}
-              <div className="relative min-h-0 flex-1 bg-white">
-                {CHAPTERS.map((ch, idx) => {
-                  const { weight, localP } = motions[idx];
-                  const isVisible = weight > 0.01;
-                  return (
-                    <div
-                      key={ch.id}
-                      style={{
-                        opacity: weight,
-                        visibility: isVisible ? "visible" : "hidden",
-                      }}
-                      className="absolute inset-0 flex items-center justify-center p-3"
-                    >
-                      <svg
-                        viewBox="0 0 720 390"
-                        role="img"
-                        aria-label={ch.title}
-                        className="h-full w-full"
-                      >
-                        <SvgDefs uid={`${uid}-d-${idx}`} />
-                        <StageVisual
-                          chapterIndex={idx}
-                          localP={localP}
-                          uid={`${uid}-d-${idx}`}
-                        />
-                      </svg>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Footer journey ribbon */}
-              <div className="border-t border-[#2b2b2b]/12 bg-[#f7f7f7] px-5 py-3">
-                <div className="relative mb-2 h-1.5 w-full bg-[#e5e5e5]">
-                  <div
-                    className="h-full bg-[#e41613]"
-                    style={{ width: `${(p * 100).toFixed(2)}%` }}
-                  />
-                  <div
-                    className="absolute top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 border border-white bg-[#2b2b2b]"
-                    style={{ left: `${(p * 100).toFixed(2)}%` }}
-                  />
-                </div>
-                <div className="grid grid-cols-4 font-mono text-[10px] text-[#6e6e6e]">
-                  <span>1.45 Armed</span>
-                  <span className="text-center">1.20 Trigger</span>
-                  <span className="text-center">1.1026 Bid (1.23%)</span>
-                  <span className="text-right font-semibold text-[#166534]">
-                    1.4474 Rescued
-                  </span>
-                </div>
+              <div className="grid grid-cols-4 font-mono text-[10px] text-[#6e6e6e]">
+                <span>1.45 Armed</span>
+                <span className="text-center">1.20 Trigger</span>
+                <span className="text-center">1.1026 Bid (1.23%)</span>
+                <span className="text-right font-semibold text-[#166534]">
+                  1.4474 Rescued
+                </span>
               </div>
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* Mobile, Tablet & Reduced-Motion vertical stack of all 4 visual stages */}
-      <div className="block space-y-6 px-4 py-14 sm:px-8 lg:hidden motion-reduce:block">
-        <div className="mx-auto max-w-3xl space-y-6">
-          {CHAPTERS.map((ch, idx) => (
-            <article
-              key={ch.id}
-              className="border border-[#2b2b2b]/15 bg-white p-5 sm:p-7"
-            >
-              <div className="space-y-2.5">
-                <p className="font-mono text-[11px] font-bold uppercase tracking-[0.08em] text-[#e41613]">
-                  {ch.kicker}
-                </p>
-                <h3 className="text-2xl font-medium tracking-[-0.03em] text-[#2b2b2b] sm:text-3xl">
-                  {ch.title}
-                </h3>
-                <p className="text-[14px] leading-relaxed text-[#4a4a4a] sm:text-[15px]">
-                  {ch.description}
-                </p>
-              </div>
-
-              <div className="mt-5 border border-[#2b2b2b]/12 bg-[#fafafa] p-2">
-                <svg
-                  viewBox="0 0 720 390"
-                  role="img"
-                  aria-label={ch.title}
-                  className="h-auto w-full"
-                >
-                  <SvgDefs uid={`${uid}-m-${idx}`} />
-                  <StageVisual
-                    chapterIndex={idx}
-                    localP={0.9}
-                    uid={`${uid}-m-${idx}`}
-                  />
-                </svg>
-              </div>
-
-              <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-[#2b2b2b]/12 pt-4">
-                {ch.specs.map((spec) => (
-                  <div key={spec.key}>
-                    <dt className="font-mono text-[10px] font-bold uppercase tracking-[0.06em] text-[#6e6e6e]">
-                      {spec.key}
-                    </dt>
-                    <dd className="mt-0.5 text-[13px] font-medium tabular-nums text-[#2b2b2b]">
-                      {spec.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-
-              <div className="mt-5">
-                {ch.external ? (
-                  <a
-                    href={ch.linkHref}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="belay-link text-[13px]"
-                  >
-                    {ch.linkLabel}
-                  </a>
-                ) : ch.linkHref.startsWith("#") ? (
-                  <a href={ch.linkHref} className="belay-link text-[13px]">
-                    {ch.linkLabel}
-                  </a>
-                ) : (
-                  <Link href={ch.linkHref} className="belay-link text-[13px]">
-                    {ch.linkLabel}
-                  </Link>
-                )}
-              </div>
-            </article>
-          ))}
         </div>
       </div>
     </section>
