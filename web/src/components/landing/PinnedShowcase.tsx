@@ -184,16 +184,16 @@ function computeTelemetry(p: number): {
     };
   }
   if (p < 0.75) {
-    const t = smoothstep(0.52, 0.72, p);
+    const t = smoothstep(0.515, 0.69, p);
     const bonus = lerp(0.5, 1.23, t);
     return {
       avaxPrice: 20.6,
       hf: 1.1026,
-      statusLabel: `AUCTION · ${bonus.toFixed(2)}% BID`,
+      statusLabel: t >= 0.99 ? "AUCTION · 1.23% WON" : `AUCTION · ${bonus.toFixed(2)}% BID`,
       statusTone: "crimson",
     };
   }
-  const t = smoothstep(0.78, 0.94, p);
+  const t = smoothstep(0.76, 0.91, p);
   const hf = lerp(1.1026, 1.4474, t);
   return {
     avaxPrice: 20.6,
@@ -368,7 +368,7 @@ function HealthFactorGauge({
         fill="#ffffff"
         className="font-mono"
       >
-        {hf.toFixed(hf < 1.3 ? 4 : 2)}
+        {Math.abs(hf - 1.45) < 0.0005 ? "1.45" : hf.toFixed(4)}
       </text>
     </g>
   );
@@ -671,7 +671,7 @@ function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
         fill="#e41613"
         className="font-mono"
       >
-        1.20 BELAY TRIGGER — EARLY RESCUE WINDOW OPENS
+        1.20 BELAY TRIGGER
       </text>
 
       {/* Aave 1.00 liquidation threshold */}
@@ -825,11 +825,11 @@ function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
 }
 
 function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
-  const auctionP = smoothstep(0.08, 0.85, localP);
+  const auctionP = smoothstep(0.06, 0.76, localP);
 
-  // Reverse Dutch curve area x: [68..524], y: [74..316]
-  // Y maps Bonus 5.2% (y=74) down to 0.0% (y=316)
-  const bonusToY = (b: number) => 316 - (b / 5.2) * (316 - 74);
+  // Reverse Dutch curve area x: [68..524], y: [88..316]
+  // Y maps Bonus 5.2% (y=88) down to 0.0% (y=316) so top label sits cleanly above 5.00% line
+  const bonusToY = (b: number) => 316 - (b / 5.2) * (316 - 88);
   const startX = 82; // HF 1.20
   const endX = 504; // HF 1.00
   const startY = bonusToY(0.5);
@@ -842,7 +842,7 @@ function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
   const cursorX = lerp(startX, endX, cursorT);
   const cursorY = lerp(startY, endY, cursorT);
   const currentBonus = lerp(0.5, 2.0, cursorT);
-  const locked = smoothstep(0.75, 0.95, auctionP);
+  const locked = smoothstep(0.86, 0.99, auctionP);
 
   return (
     <g>
@@ -880,7 +880,7 @@ function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
       />
       <text
         x="76"
-        y={aaveY + 15}
+        y={aaveY - 8}
         fontSize="10.5"
         fontWeight="700"
         fill="#e41613"
@@ -1028,7 +1028,7 @@ function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
 }
 
 function SceneAtomicRescue({ localP, uid }: { localP: number; uid: string }) {
-  const settleP = smoothstep(0.06, 0.85, localP);
+  const settleP = smoothstep(0.04, 0.64, localP);
   const hf = lerp(1.1026, 1.4474, settleP);
   const flowDashOffset = -localP * 48;
 

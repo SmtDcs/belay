@@ -133,9 +133,7 @@ void main() {
   float cloudShade = mix(0.79, 0.996, smoothstep(0.12, 0.88, lit));
 
   float upperCurl = 0.68 + (q.x - 0.5) * 0.16;
-  float valleyEnv = smoothstep(0.06, 0.20, vUv.y) * (1.0 - smoothstep(0.34, upperCurl, vUv.y));
-  float valleyLow = 1.0 - smoothstep(0.06, 0.32, vUv.y);
-  float valleyEnvelope = clamp(max(valleyEnv, valleyLow * 0.95), 0.0, 1.0);
+  float valleyEnvelope = clamp(1.0 - smoothstep(0.26, upperCurl, vUv.y), 0.0, 1.0);
   float cloudAlpha = clamp(smoothstep(0.30, 0.74, d0 + valleyEnvelope * 0.48) * valleyEnvelope * 1.32, 0.0, 0.96);
   col = mix(col, cloudShade, cloudAlpha);
 
