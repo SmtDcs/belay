@@ -1,7 +1,11 @@
-import type { Address, PublicClient } from "viem";
+import { createPublicClient, http, type Address, type PublicClient } from "viem";
+import { avalancheFuji } from "viem/chains";
 import { fujiConfig, isRescueBidDeployed, rescueBidAbi } from "@/config/abis";
 
-const MAX_CHUNK_SIZE = 2000n;
+// The official Fuji RPC caps eth_getLogs at 100 blocks; publicnode serves wide ranges, so event scans use it.
+export const LOGS_RPC_URL = "https://avalanche-fuji-c-chain-rpc.publicnode.com";
+const logsClient = createPublicClient({ chain: avalancheFuji, transport: http(LOGS_RPC_URL) });
+const MAX_CHUNK_SIZE = 50000n;
 const CONCURRENCY = 4;
 
 export interface ActiveBorrowerEvent {
@@ -84,7 +88,7 @@ export async function fetchRescueBidLogs(
     };
   }
 
-  const latestBlock = await publicClient.getBlockNumber();
+  const latestBlock = await logsClient.getBlockNumber();
   const configuredStart = BigInt(fujiConfig.deployBlock);
   const scannedFromBlock =
     configuredStart > 0n
@@ -114,19 +118,19 @@ export async function fetchRescueBidLogs(
     const batchResults = await Promise.all(
       batch.map(async ({ fromBlock, toBlock }) => {
         const [regLogs, unregLogs, resLogs] = await Promise.all([
-          publicClient.getLogs({
+          logsClient.getLogs({
             address: fujiConfig.rescueBid,
             event: registeredEvent,
             fromBlock,
             toBlock,
           }),
-          publicClient.getLogs({
+          logsClient.getLogs({
             address: fujiConfig.rescueBid,
             event: unregisteredEvent,
             fromBlock,
             toBlock,
           }),
-          publicClient.getLogs({
+          logsClient.getLogs({
             address: fujiConfig.rescueBid,
             event: rescuedEvent,
             fromBlock,

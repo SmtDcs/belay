@@ -15,7 +15,7 @@ export function HeroStrip() {
 
   return (
     <section className="rounded-2xl border border-zinc-800/90 bg-gradient-to-br from-zinc-900/90 via-[#0d1017] to-[#120b10] p-5 sm:p-6">
-      <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+      <div className="flex flex-col gap-5">
         <div className="max-w-2xl space-y-2">
           <p className="text-xs font-semibold uppercase tracking-wider text-rose-400">
             Pre-liquidation protection · Aave V3 on Avalanche
@@ -35,7 +35,7 @@ export function HeroStrip() {
           )}
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:shrink-0">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
           <div className="rounded-xl border border-zinc-800 bg-zinc-950/70 px-3.5 py-2.5">
             <p className="text-[11px] uppercase tracking-wider text-zinc-400">
               Keeper bonus range

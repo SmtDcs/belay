@@ -1,300 +1,266 @@
-<!--
-╔══════════════════════════════════════════════════════════════════════════╗
-  DEFI HACKATHON TEMPLATE · 4Vision × Team1 Türkiye · Avalanche
+# RescueBid
 
-  How to use it:
-  1. Fork https://github.com/Zireaelst/defi-hackathon-template (fork, do not
-     "Use this template": the jury links your project to the event through
-     the fork). Rename the fork to your project's name if you like.
-  2. Build your project in the fork from kickoff, 2 Dec 2026 19:00 Istanbul.
-     No code from before kickoff and no existing projects; the oldest
-     project commit and every deployment must be after kickoff.
-  3. Fill in every section of this README and hackathon.json. Replace each
-     "TODO" with real content. A section that does not apply gets "N/A" plus
-     one line saying why.
-  4. Before you submit: no "TODO" may be left in this file, and every
-     contract and transaction you list must be found on chain. Check with:
-       node scripts/check-submission.mjs
-  5. Delete this comment block and the participant notice below.
-
-  The jury reads this README first and often only this README. If something
-  is not written here, assume the jury will not know it.
-  A filled-in example lives in docs/EXAMPLE_README.md.
-╚══════════════════════════════════════════════════════════════════════════╝
--->
-
-> [!IMPORTANT]
-> **Participant?** Fork this repo, build your project in the fork and fill in this README and `hackathon.json`. Full instructions are in [docs/PARTICIPANT_GUIDE.md](docs/PARTICIPANT_GUIDE.md), the rules are in [HACKATHON.md](https://avax-defi-hackathon.vercel.app/HACKATHON.md), and a filled-in example is in [docs/EXAMPLE_README.md](docs/EXAMPLE_README.md). Delete this notice when you start.
-
-# TODO: Project name
-
-**TODO: One sentence that says what the project does and for whom.**
-
-<!-- Optional: a logo or a hero screenshot. Put images in docs/assets/. -->
-<!-- ![Screenshot](docs/assets/hero.png) -->
+**Pre-liquidation rescue for Aave V3 borrowers on Avalanche: keepers save at-risk positions for a 0.5–2% bonus instead of Aave's 5% liquidation penalty, and the position stays open.**
 
 ---
 
 ## 1. At a glance
 
-<!-- The jury reads this table first. Every row is required unless it says optional. Use full URLs. -->
-
 | | |
 |---|---|
 | **Event** | DeFi Hackathon · 4Vision × Team1 Türkiye · 2–5 Dec 2026 · Arkhaus İstanbul |
-| **Challenge / track** | TODO: Trading & Liquidity / Lending & Yield / Payments & Stablecoins / DeFi Infrastructure & Risk / Real-World Assets / Tokenization |
-| **Short description** | TODO: 2 to 3 sentences. The problem, what you built, why it matters. |
-| **Repository** | TODO: URL of this fork |
-| **Live demo** | TODO: URL of the deployed frontend that talks to your contracts (required; Vercel or similar, not localhost, not a tunnel) |
-| **Demo video** | TODO: 2.5 minutes at most (YouTube, Loom, Drive with public access) |
-| **Pitch deck** | TODO: link with public access, or "N/A" (optional) |
-| **Network** | TODO: Avalanche Fuji (43113) / Avalanche C-Chain (43114) / own Avalanche L1 (name, chain ID) |
-| **L1 bonus claimed** | TODO: Yes / No. If yes, fill in section 3.3 |
-| **Tech stack** | TODO: one line, e.g. Solidity, Foundry, Next.js, viem, Chainlink |
-| **Team** | TODO: names, linked to the [Team](#14-team) section |
-| **Status** | TODO: Working end to end / Partially working / Prototype with mocked parts |
+| **Challenge / track** | Lending & Yield (secondary: DeFi Infrastructure & Risk) |
+| **Short description** | When an Aave borrower's health factor (HF) drops below 1, liquidators repay up to half the debt and take collateral with a 5% bonus. RescueBid lets a borrower pre-register a rule; once HF falls below their trigger, any keeper can repay part of the debt and receive the equivalent collateral plus a small bonus that grows from 0.5% to 2% as HF falls, stopping exactly at the borrower's target HF. Liquidation-protection tools like DeFi Saver are not available on Avalanche, where Aave V3 holds about $110M of active loans. |
+| **Repository** | https://github.com/SmtDcs/rescuebid |
+| **Live demo** | [rescuebid.vercel.app](https://rescuebid.vercel.app) (live Aave V3 on Fuji, wallet connect via Core or MetaMask) |
+| **Demo video** | TODO: link (2.5 minutes at most) |
+| **Pitch deck** | N/A |
+| **Network** | Avalanche Fuji (43113) |
+| **L1 bonus claimed** | No |
+| **Tech stack** | Solidity 0.8.24, Foundry, OpenZeppelin, Aave V3, Chainlink (via the Aave oracle), Next.js 16, wagmi 3, viem 2 |
+| **Team** | [Samet](#14-team) |
+| **Status** | Working end to end on Fuji: contract deployed and verified, a real Aave V3 position was rescued on chain (HF 1.1026 → 1.4474) |
 
 ## 2. Event partner technologies
 
-<!--
-Avalanche is the partner of this event, and Avalanche Integration is 20% of
-the score. Describe the feature that relies on it, not just "we deployed on
-Avalanche". A project that would work the same on any EVM chain scores in the
-middle; that is fine if it is true. DT Cloud and Boundless support the event;
-list them if you used them.
--->
-
 **Partner(s) of this event:** Avalanche (main). DT Cloud and Boundless (supporters).
 
-**Did you use the partner's products?** TODO: Yes / No. If no, one line on why.
+**Did you use the partner's products?** Yes: Avalanche C-Chain (Fuji), the Avalanche Builder Console faucet and C/P bridge for test AVAX, and the Avalanche MCP server for docs and lookups. DT Cloud and Boundless were not needed.
 
-**What Avalanche does in this product:** TODO: the feature that relies on it.
+**What Avalanche does in this product:** RescueBid runs on C-Chain next to the live Aave V3 market it protects. Every rescue is a single C-Chain transaction that repays Aave debt and moves Aave collateral, priced by the Chainlink AVAX/USD feed that Aave uses on Avalanche, with sub-second finality so a rescue lands before a liquidation bot's transaction.
 
-**What you would lose on another EVM chain:** TODO: one or two concrete points, or "Nothing specific; we chose it because …".
+**What you would lose on another EVM chain:** The contract itself is chain-agnostic Aave V3 tooling and would run on other Aave deployments. What is specific is the gap: DeFi Saver's automation covers Ethereum, Arbitrum, Optimism and Base, but not Avalanche, where Aave V3 has about $110M of active borrows (DefiLlama, 3 Dec 2026). Low C-Chain fees also make small rescues (a few dollars) economical for keepers.
 
 | Partner | Product | What it does in your project | How central is it? |
 |---|---|---|---|
-| Avalanche | TODO: e.g. C-Chain, own L1, ICM, ICTT, Builder Console, Avalanche MCP | TODO: the feature that relies on it | TODO: Core (the project does not work without it) / Supporting / Minor |
-| TODO | TODO | TODO | TODO |
+| Avalanche | C-Chain (Fuji) + Aave V3 market on Avalanche | Holds the borrower positions RescueBid protects; every rescue is a C-Chain transaction against Aave | Core (the project does not work without it) |
+| Avalanche | Chainlink AVAX/USD feed (Aave oracle source on Fuji) | Prices repaid debt and seized collateral | Core |
+| Avalanche | Builder Console (faucet, C/P bridge), Avalanche MCP | Test AVAX for the demo wallets; docs and RPC lookups while building | Supporting |
 
-**Bonus tasks attempted:** TODO: "L1 bonus" (details in section 3.3), or "None".
+**Bonus tasks attempted:** None.
 
 ## 3. Onchain deployments
-
-<!--
-Every contract the product uses and every transaction the demo shows, also
-listed in hackathon.json. scripts/check-submission.mjs checks each address for
-code, each deploy transaction for its date, each demo transaction for success,
-and the explorer for verified source. If your project deploys nothing, write
-"N/A" and one line on why (expect a low Avalanche Integration score).
--->
 
 ### 3.1 Contracts
 
 | Network | Contract / purpose | Address | Explorer link | Verified source |
 |---|---|---|---|---|
-| TODO: e.g. Avalanche Fuji | TODO | `0x…` | TODO | TODO: Yes / No |
+| Avalanche Fuji | RescueBid: rescue rules, quotes and keeper rescues against Aave V3 | `0x28a8e7c3a02649dc466fea66c1b6f755b417f6b4` | [Snowtrace](https://testnet.snowtrace.io/address/0x28a8e7c3a02649dc466fea66c1b6f755b417f6b4) | Yes (Routescan) |
+
+External contracts used (already live on Fuji, not deployed by us): Aave V3 Pool `0x8B9b2AF4afB389b4a70A474dfD4AdCD4a302bb40`, AaveOracle `0xd36338d0F231446b36008310f1DE0812784ADeBC`, WAVAX `0xd00ae08403B9bbb9124bB305C09058E32C39A48c`, aWAVAX `0x50902e21C8CfB5f2e45127c1Bbcd6B985119b433`, Circle USDC `0x5425890298aed601595a70AB815c96711a31Bc65`.
 
 ### 3.2 Transactions the demo shows
 
+A real run on Fuji (4 Dec 2026). All hashes are also in [`deployments/fuji-demo.json`](deployments/fuji-demo.json).
+
 | What happens | Network | Explorer link |
 |---|---|---|
-| TODO: e.g. user deposits 100 USDC into the vault | TODO | TODO |
+| Deploy RescueBid | Avalanche Fuji | [0x31613e…ca16](https://testnet.snowtrace.io/tx/0x31613ee3f070cb2c2fea5273947df1c7600a7c33d075d6e7ca140b48b549ca16) |
+| Borrower supplies 0.25 WAVAX to Aave V3 | Avalanche Fuji | [0xa55abc…6e6b](https://testnet.snowtrace.io/tx/0xa55abc9065ffb369bf74def8a9c1d633792216cec86d88b01c852c10e8986e6b) |
+| Borrower borrows 1.23387 Circle USDC at 78% LTV (HF 1.1026) | Avalanche Fuji | [0x54bc27…5589](https://testnet.snowtrace.io/tx/0x54bc27e86547ce594571d17666d86dc00303339349adbe9585d9c2b1254e5589) |
+| Borrower gives RescueBid a limited aWAVAX approval | Avalanche Fuji | [0xa5f5a2…b566](https://testnet.snowtrace.io/tx/0xa5f5a28c0294082f24d3ee3d9b5b5bdfd0448f9995c328f1a6d7c90b6f18b566) |
+| Borrower registers a rule: trigger 1.20, target 1.45, bonus 0.5–2% | Avalanche Fuji | [0xaabfd0…cdab](https://testnet.snowtrace.io/tx/0xaabfd08a1a55ba3d6dab1ec90d0149585bd08025daa04dc8a51b8e42d875cdab) |
+| Keeper bot rescues: repays 0.737621 USDC, HF 1.1026 → 1.4474, bonus 1.23% | Avalanche Fuji | [0x0e79bb…7af2](https://testnet.snowtrace.io/tx/0x0e79bb39ec4e29cd00bff2f90cf0358ee161538e381dcdbd452518b7ae757af2) |
 
 ### 3.3 Own Avalanche L1
 
-<!-- Only if you claim the L1 bonus. Otherwise write "N/A: we run on C-Chain." -->
-
-| | |
-|---|---|
-| **Name / chain ID** | TODO |
-| **RPC URL** | TODO: must stay reachable through judging |
-| **Explorer** | TODO |
-| **Gas token, validators, allowlists** | TODO |
-| **Why not C-Chain** | TODO: the technical reason (own gas token, permissioned access, compliance, fee model, custom VM) |
+N/A: we run on C-Chain, next to the Aave V3 market we protect.
 
 ## 4. Built at the event
 
-<!--
-The project starts at kickoff (2 Dec 2026, 19:00 Istanbul). Code written
-before kickoff and existing projects are not accepted; the oldest project
-commit and every deployment must be after kickoff, and the judge tool checks.
-An idea you had earlier is fine. Open-source libraries, frameworks and
-starter kits are fine; list them. AI use is unlimited; say how you used it.
--->
-
-- **First commit of the project:** TODO: date and time, with timezone (after kickoff)
-- **Open-source libraries / starter kits:** TODO: name and link, e.g. OpenZeppelin, `forge init`, `create-next-app`. Or "None".
-- **How you used AI:** TODO: which tools (e.g. Claude Code with the Avalanche MCP server, Cursor, Codex) and what for (contracts, tests, frontend, docs, debugging).
+- **First commit of the project:** 4 Dec 2026, shortly after 01:00 Istanbul (UTC+3), commit `2b96c5a`; everything in this repo after the three template commits was written after kickoff.
+- **Open-source libraries / starter kits:** [OpenZeppelin Contracts 5.1](https://github.com/OpenZeppelin/openzeppelin-contracts), [forge-std](https://github.com/foundry-rs/forge-std) (`forge init`), [create-next-app](https://nextjs.org/docs/app/api-reference/cli/create-next-app), [wagmi](https://wagmi.sh), [viem](https://viem.sh), [TanStack Query](https://tanstack.com/query).
+- **How you used AI:** Claude Code (Claude Opus 5.5) designed the mechanism, wrote `RescueBid.sol`, the deploy and keeper scripts and this README, and ran the Fuji deploy and demo. Gemini 4 Neon (via Antigravity) reviewed the design and the build plan and did two security audits of the contract; its findings are fixed in commit `aa1f880`. Gemini 4 Hydrogen generated the Next.js frontend from `docs/INTERFACES.md`. DeepSeek V4.1 Flash (via Command Code) drafted the Foundry test suite, which Claude reviewed, fixed and extended. Grok was used earlier for ecosystem research. The Avalanche MCP server is configured for docs and RPC lookups.
 
 ---
 
 ## 5. Problem
 
-TODO: Who has this problem, how they deal with it today, and why that is not good enough. Concrete beats general: one real scenario is better than three abstract claims.
+Aave V3 is the largest lending market on Avalanche: about $110M of active loans (DefiLlama, 3 Dec 2026). When a borrower's health factor falls below 1, any liquidator can repay up to 50% of the debt and take collateral worth that amount **plus a 5% bonus** (WAVAX and USDC on Aave Avalanche). The borrower loses 5% on everything repaid, at the worst moment, and often more than was needed to become safe again.
+
+On other chains borrowers avoid this with automation such as DeFi Saver: a bot deleverages the position before it reaches liquidation. DeFi Saver's automation runs on Ethereum, Arbitrum, Optimism and Base; **it is not available on Avalanche**. An Avalanche Aave borrower today either watches the position 24/7 or accepts the 5% penalty.
+
+Example: 1 WAVAX (≈ $6.1) supplied, 4.8 USDC borrowed at 78% LTV, HF 1.10. A 10% AVAX drop makes the position liquidatable; the liquidator repays ≈ 2.4 USDC and takes ≈ $2.52 of collateral. With RescueBid, a keeper steps in at HF 1.10, repays ≈ 2.9 USDC for ≈ 1.25% bonus, and the borrower ends at HF 1.45 with the position still open.
 
 ## 6. Solution
 
-TODO: What you built and how it solves the problem. Describe the user's path through the product step by step.
+1. **The borrower** opens or already has an Aave V3 position (WAVAX collateral, USDC debt), gives RescueBid a **limited** aWAVAX approval and registers a rule: trigger HF (e.g. 1.20), target HF (e.g. 1.45) and a bonus range (e.g. 0.5%–2%).
+2. **The contract** quotes every registered position. Once HF is below the trigger, `quote()` returns how much debt a keeper may repay so that HF lands at the target, and the bonus for the current HF: it grows linearly from the minimum at the trigger to the maximum at HF 1.00, a reverse Dutch auction among keepers.
+3. **Any keeper** calls `rescue()`: RescueBid pulls the keeper's USDC, repays the borrower's Aave debt, takes the equivalent aWAVAX plus bonus from the borrower in one transfer, sends 10% of the bonus to the treasury and the rest to the keeper.
+4. **The result:** the borrower is back at the target HF, paid 0.5–2% instead of 5%, and the position stays open.
 
-1. TODO: The user does …
-2. TODO: The contract / system does …
-3. TODO: The result is …
+**What makes it different:**
+- No new wallet, proxy or migration: it works on the borrower's existing Aave V3 position with one approval and one registration. DeFi Saver and Instadapp require moving the position into their smart wallets.
+- Permissionless keepers compete on price (the bonus rises as HF falls), instead of one operator's bot. The same idea as Morpho's pre-liquidations, which exist only on Morpho Blue markets; Aave V3 has no equivalent.
+- Zero custody: no user funds stay in the contract after a call. No admin, no upgrade, no pause.
 
-**What makes it different:** TODO: one or two points that set this apart from existing protocols.
-
-**Business model:** TODO: who pays, for what, how much.
+**Business model:** 10% of every keeper bonus goes to the treasury (`PROTOCOL_FEE_BPS = 1000`, immutable). Next: an Aave V4 adapter and a hosted keeper network for Avalanche.
 
 ## 7. Demo
 
-<!-- Screenshots or GIFs of the real product. Put the files in docs/assets/. -->
+![RescueBid frontend on rescuebid.vercel.app](docs/assets/rescuebid-app.png)
 
-TODO: Screenshots of the key screens.
+The demo flow ran on Fuji with real transactions (section 3.2). The frontend shows the connected wallet's Aave position and health factor, lets a borrower enable protection with a limited approval, lists registered positions with live quotes in the keeper desk, and shows rescue history with Snowtrace links.
 
-<!-- ![Main screen](docs/assets/screenshot-1.png) -->
+**How to try it:**
+1. Get test AVAX from https://build.avax.network/console/primary-network/faucet and open an Aave V3 position on Fuji (WAVAX collateral, Circle USDC debt) at a high LTV, or use the script: `cd keeper && pnpm demo:borrower 0.25` (uses your own Fuji-only keys from `.env`).
+2. Open the live demo, connect Core or MetaMask on Fuji, and in **Protection** approve aWAVAX and enable protection (defaults: trigger 1.20, target 1.45, bonus 0.5–2%).
+3. In **Keeper desk**, any wallet with Circle USDC (https://faucet.circle.com, Avalanche Fuji) can press **Rescue** on a rescuable position. Or run the keeper bot: `cd keeper && pnpm keeper`.
+4. See the HF move to ≈ 1.45 in **My position** and the transaction in **Rescue history**.
 
-**How to try it:** TODO: "do X - see Y" steps a judge can finish in under two minutes, plus any test wallet, faucet link or sample input they need. Never put real secrets or private keys here.
+Nothing in this flow is mocked: Aave V3, the Chainlink price and Circle USDC are the live Fuji deployments. Because the oracle price cannot be moved on a live testnet, the demo position is opened at a high LTV (HF ≈ 1.10) instead of waiting for a price drop; price drops are covered by fork tests (section 8.1).
 
 ## 8. Architecture
 
-<!--
-Edit the diagram below (GitHub renders Mermaid). Show the real components
-and the real data flow: frontend, wallet, contracts, oracles, backend or
-indexer, AI model calls, other protocols.
--->
-
 ```mermaid
 flowchart LR
-    User([User]) --> Frontend[TODO: Frontend]
-    Frontend --> Wallet[TODO: Wallet]
-    Wallet --> Contracts[(TODO: Contracts on Fuji / L1)]
-    Contracts --> Oracle[TODO: Oracle / price feed]
-    Frontend --> Backend[TODO: Backend / indexer, if any]
+    Borrower([Borrower]) --> Frontend[Next.js frontend<br/>wagmi + viem]
+    Keeper([Keeper / keeper bot]) --> Frontend
+    Keeper --> Bot[keeper/ viem script]
+    Frontend --> Wallet[Core / MetaMask]
+    Wallet --> RB[(RescueBid<br/>Fuji)]
+    Bot --> RB
+    RB --> Pool[(Aave V3 Pool<br/>Fuji)]
+    RB --> Oracle[AaveOracle<br/>Chainlink AVAX/USD]
+    Pool --> Oracle
 ```
 
 **Components**
 
 | Component | Responsibility | Tech |
 |---|---|---|
-| TODO | TODO | TODO |
+| `contracts/src/RescueBid.sol` | Rules, quotes, rescues; bonus curve; safety checks | Solidity 0.8.24, OpenZeppelin (SafeERC20, ReentrancyGuard, Math) |
+| `web/` | Position, protection, keeper desk, rescue history | Next.js 16, wagmi 3, viem 2, Tailwind 4 |
+| `keeper/` | Keeper bot, Fuji deploy script, demo borrower script | Node.js, viem |
+| Aave V3 Pool (external) | Holds positions; `repay` on behalf of the borrower; aToken HF checks | Aave V3 on Avalanche Fuji |
+| AaveOracle (external) | USD prices (Chainlink AVAX/USD for WAVAX) | Chainlink via Aave |
 
-**Key flows:** TODO: walk through the most important transaction end to end, e.g. "When the user deposits, the vault reads the price from X, mints shares and …"
+**Key flows:** In `rescue(user, repayAmount, minCollateralOut)` the contract re-quotes the user, caps the repayment at the quote, pulls the keeper's USDC, calls `Pool.repay(USDC, amount, variable, user)` and uses the amount Aave actually repaid (never the keeper's input) to compute the collateral: repaid value × (1 + bonus) at the Aave oracle prices, rounded down. It pulls that aWAVAX from the borrower in a single `transferFrom` (Aave checks the borrower's HF stays ≥ 1), sends the treasury share, sweeps the rest to the keeper, and finally checks that HF improved and did not overshoot the target.
 
-**Design decisions:** TODO: the two or three choices that shaped the system and why you made them.
+**Design decisions:**
+- **Repay size from the HF formula.** With collateral C, debt D, weighted threshold LT_w and the collateral's own threshold LT_col, repaying x with bonus b gives HF' = (C·LT_w − x(1+b)·LT_col)/(D − x). RescueBid solves for x at the target HF (aiming 25 bps below it to absorb Aave's rounding) and only allows a rescue while HF > (1+b)·LT_col (0.877 for WAVAX at 2%), so every rescue strictly improves health.
+- **Keep the borrower's position, not a new wallet.** Aave lets anyone repay on behalf of a user, and aTokens are transferable with an HF check, so a plain approval is enough; no proxy, no migration.
+- **Zero custody, no admin.** Treasury and fee are immutable; there is nothing to pause or upgrade, and nothing to steal from the contract itself.
 
 ### 8.1 Security and risks
 
-<!--
-Technical Execution & Security is 25% of the score. For each risk: does it
-apply, how is it handled, which test covers it. "N/A" plus a reason is a
-valid answer; an empty row is not.
--->
+All tests run on a fork of Avalanche Fuji (`forge test`): 15 tests including a fuzz test, plus 3 Aave spike tests.
 
 | Risk | Applies? | How it is handled | Test |
 |---|---|---|---|
-| Reentrancy | TODO | TODO | TODO |
-| Oracle manipulation / stale prices | TODO | TODO | TODO |
-| Liquidation / insolvency / bad debt | TODO | TODO | TODO |
-| Access control (admin, upgrade, pause) | TODO | TODO | TODO |
-| Decimals and rounding | TODO | TODO | TODO |
-| Front-running / MEV | TODO | TODO | TODO |
-| First-depositor / share inflation (vaults) | TODO | TODO | TODO |
+| Reentrancy | Yes | `nonReentrant` on `rescue`; Aave, USDC and aTokens have no transfer hooks | covered by all `rescue` tests |
+| Oracle manipulation / stale prices | Yes | Uses the same Aave oracle (Chainlink) that Aave's own liquidations use, so no new attack surface; refuses zero prices. No extra staleness check (Fuji feeds update rarely) | `test_priceDrop40_rescueOrLiquidation` |
+| Liquidation / insolvency / bad debt | Yes | Rescue only while HF > (1+b)·LT_col, so it always improves health; projected HF must end ≥ 1.00; below that, Aave's normal liquidation applies. A 40% price drop leaves the position to Aave liquidation, an 8% drop is still rescued | `test_priceDrop40_rescueOrLiquidation`, `test_rescue_liftsHFToTarget` |
+| Access control (admin, upgrade, pause) | No | No owner, no admin functions, not upgradeable; treasury and fee are immutable | `test_constructor_reverts` |
+| Approval draining | Yes | Collateral computed from the amount Aave actually repaid, never from the keeper's input; repayment capped at the quote; per-rule `maxSeizePerRescue`; UI only offers limited approvals and a one-click revoke | `test_repayAmountAboveDebt_capped`, `test_seizeCap_scalesRepayDown`, `test_revert_noApproval` |
+| Decimals and rounding | Yes | `Math.mulDiv` everywhere, collateral rounded down (in the borrower's favour); treasury paid first and the keeper gets the swept remainder, so aToken scaled-balance rounding never reverts or leaves dust | `test_rescue_economics`, `test_rescue_liftsHFToTarget` (contract holds 0 after) |
+| Front-running / MEV / griefing | Yes | A keeper cannot over-rescue (HF capped at target + 1%); a voluntary partial rescue may not park HF between trigger and target (`PartialRescueInDeadZone`); `minCollateralOut` slippage guard; bonus rises as HF falls so waiting loses to competitors | `test_partialRescues_noDeadZone`, `test_secondRescue_afterTarget_reverts`, `test_slippage_reverts` |
+| First-depositor / share inflation (vaults) | No | RescueBid is not a vault and issues no shares | N/A |
+| E-mode / disabled collateral | Yes | Users in e-mode are refused at `register` and on every quote; the collateral must be enabled as collateral for the user | `_eligible` path in all quote tests |
 
-**Static analysis:** TODO: e.g. `slither .` results, or "Not run".
+**Static analysis:** `slither src/RescueBid.sol`: 4 results, none exploitable. `arbitrary-send-erc20` on `aToken.safeTransferFrom(user, …)` is the intended design (the user explicitly approves and registers, and the pull only happens for an active rule below the trigger); `reentrancy-balance` refers to the sweep after external calls, guarded by `nonReentrant` and trusted Aave tokens; two `unused-return` notes on `getUserAccountData` tuples. Two independent audits by Gemini 4 Neon: 2 high and 3 medium findings, all fixed in `aa1f880`.
 
 ## 9. Tech stack
 
 | Layer | Technology | Why this choice |
 |---|---|---|
-| Contracts | TODO: e.g. Solidity, Foundry, OpenZeppelin | TODO |
-| Frontend | TODO | TODO |
-| Backend / indexing | TODO | TODO |
-| Oracles / data | TODO | TODO |
-| AI / ML | TODO: model, provider, framework, or "N/A" | TODO |
-| Blockchain | TODO: network, language, tooling | TODO |
+| Contracts | Solidity 0.8.24 (via-IR), Foundry, OpenZeppelin 5.1 | Fork tests against live Aave on Fuji; audited building blocks |
+| Frontend | Next.js 16, React 19, wagmi 3, viem 2, Tailwind 4 | Typed contract calls straight from the ABI, deploys on Vercel |
+| Backend / indexing | None; the frontend and the keeper read events and state over RPC | Fewer moving parts for a hackathon |
+| Oracles / data | AaveOracle (Chainlink AVAX/USD on Fuji) | The same prices Aave liquidations use |
+| AI / ML | N/A in the product | AI was used to build it (section 4) |
+| Blockchain | Avalanche Fuji C-Chain, Aave V3 | Where the market and the gap are |
 
 ## 10. AI and agents
 
-<!-- If your project has no AI component, write "N/A". -->
-
-- **Model(s) and provider:** TODO
-- **What the AI decides on its own:** TODO: which decisions the agent takes without a human, and which still need one.
-- **Tools / onchain actions available to the agent:** TODO, with their limits (spending caps, allowlists, session keys).
-- **Agent loop:** TODO: how it observes, decides and acts, and how often.
-- **Guardrails:** TODO: limits, validations, human approval steps, what happens when the model is wrong.
+N/A: the product has no AI component. The keeper bot is deterministic: it quotes registered positions and rescues the rescuable ones.
 
 ## 11. Getting started
 
-<!--
-Never put real API keys, private keys, seed phrases or passwords anywhere in
-this repo. Name the services someone needs an account for; they bring their own.
--->
-
-**Prerequisites:** TODO: runtimes and versions (e.g. Node.js 22+, Foundry), and a wallet with Fuji test AVAX from https://build.avax.network/console/primary-network/faucet.
+**Prerequisites:** Node.js 22+, pnpm, Foundry, and Fuji test AVAX from https://build.avax.network/console/primary-network/faucet.
 
 ```bash
-git clone TODO: your repo URL
-cd TODO: repo folder
-cp .env.example .env   # then add your own keys
-TODO: install command
-TODO: run command
+git clone --recurse-submodules https://github.com/SmtDcs/rescuebid.git
+cd rescuebid
+cp .env.example .env            # then add your own Fuji-only keys
+
+# contracts
+cd contracts && pnpm install && forge build && forge test && cd ..
+
+# keeper bot, deploy and demo scripts
+cd keeper && pnpm install && pnpm keeper && cd ..
+
+# frontend
+cd web && pnpm install && pnpm dev
 ```
 
-**Environment variables:** variable names and what they are for. Values stay in your own `.env`, which is never committed.
+**Environment variables:** values stay in your own `.env`, which is never committed.
 
 | Variable | Required | What it is for |
 |---|---|---|
 | `FUJI_RPC_URL` | Yes | Fuji RPC endpoint |
-| `PRIVATE_KEY` | Only to deploy | Fuji-only deployer key |
-| TODO | Yes / No | TODO |
+| `DEPLOYER_PRIVATE_KEY`, `DEPLOYER_ADDRESS` | Only to deploy | Fuji-only deployer key; also the treasury |
+| `BORROWER_PRIVATE_KEY`, `BORROWER_ADDRESS` | Only for `pnpm demo:borrower` | Fuji-only demo borrower |
+| `KEEPER_PRIVATE_KEY`, `KEEPER_ADDRESS` | Only for `pnpm keeper` | Fuji-only keeper |
 
-**Tests:** TODO: how to run them and what they cover, e.g. `forge test` → every function that moves funds.
+**Event scans:** the official Fuji RPC caps `eth_getLogs` at 100 blocks, so the frontend and the keeper bot read `Registered` / `Rescued` events through `https://avalanche-fuji-c-chain-rpc.publicnode.com` in 50,000-block chunks; contract reads and writes use `FUJI_RPC_URL`.
+
+**Tests:** `cd contracts && forge test` runs 15 tests on a Fuji fork (pinned block): rescue to target, economics vs the 5% liquidation bonus, repay capping, seize cap, partial-rescue guard, slippage, rule lifecycle, invalid parameters, 40% and 8% oracle price drops, a bonus-curve fuzz test; plus 3 spike tests that prove the Aave behaviour the design relies on.
 
 ## 12. Project structure
 
 ```text
-TODO: a short tree of the important folders and files, e.g.
 .
-├── contracts/      Solidity contracts, tests and deploy scripts
-├── app/            frontend
-├── hackathon.json  facts for the jury and the judge tool
-└── docs/           diagrams and screenshots
+├── contracts/            Foundry project
+│   ├── src/RescueBid.sol         the protocol
+│   ├── src/interfaces/IAaveV3.sol
+│   ├── test/                     Fuji fork tests (RescueBid, Aave spike)
+│   └── script/Deploy.s.sol
+├── keeper/               viem scripts: keeper bot, Fuji deploy, demo borrower
+├── web/                  Next.js frontend
+├── deployments/          fuji.json (addresses, single source) and fuji-demo.json (demo tx hashes)
+├── docs/INTERFACES.md    contract interface used by the frontend and the keeper
+└── hackathon.json        facts for the jury and the judge tool
 ```
 
 ## 13. What works, what does not
 
-<!-- We want a real, live product. Mock data only for a feature that cannot run live yet, and always declared here and in hackathon.json → mocked. Claiming mocked parts as real costs more than declaring them. -->
-
 | Feature | Status | Notes |
 |---|---|---|
-| TODO | ✅ Working / 🟡 Partial / 🧪 Mocked / ❌ Not started | TODO |
+| Register / unregister a rescue rule | ✅ Working | On Fuji, real transaction |
+| Quote (repay size, bonus, keeper payout) | ✅ Working | Live from Aave and the Chainlink price |
+| Keeper rescue against live Aave V3 | ✅ Working | HF 1.1026 → 1.4474 on Fuji |
+| Keeper bot | ✅ Working | `keeper/src/keeper.mjs`, one pass or `--watch` |
+| Frontend | ✅ Working | Live at https://rescuebid.vercel.app: position, protection, keeper desk, rescue history |
+| Multiple collateral / debt assets per rule | 🟡 Partial | One collateral and one debt asset per rule; other collateral in the account is accounted for in the HF math |
+| Aave V4 | ❌ Not started | Planned adapter |
 
-**Known limitations:** TODO
+Nothing is mocked.
 
-**Next steps:** TODO: what you would build in the next 3 months, and what you need for it.
+**Known limitations:** One rule per borrower; e-mode positions are not supported; on Fuji there is a single keeper (us), so keeper competition is shown by the bonus curve and tests, not by live bidding; the demo opens the position at a high LTV because the live oracle price cannot be moved.
+
+**Next steps:** Mainnet deployment on Avalanche Aave V3, an Aave V4 Spoke adapter, `registerWithPermit` (one-signature setup), a public keeper leaderboard and notifications. Funding target: Team1 Mini Grants.
 
 ## 14. Team
 
 | Name | Role in this project | GitHub | Contact (X / LinkedIn) |
 |---|---|---|---|
-| TODO | TODO | TODO | TODO |
+| Samet | Builder (product, contracts, frontend, with AI agents) | [SmtDcs](https://github.com/SmtDcs) | via GitHub |
 
-**After the hackathon:** TODO: will you keep building, and how much time can the team give it?
+**After the hackathon:** Yes, we plan to keep building: mainnet launch on Avalanche Aave V3, the Aave V4 adapter and a Team1 Mini Grants application.
 
 ## 15. Anything else
 
-<!--
-Free space. Anything the jury should know that did not fit above: user
-interviews, research, market size, extra demos, lessons learned, answers to
-the questions judges usually ask (HACKATHON.md, Procedure step 6). Use
-whatever format you like, or delete the section.
--->
-
-TODO: or delete this section.
+**Answers to the questions judges usually ask**
+- *What is real and what is mocked?* Everything is real: Aave V3, Chainlink and Circle USDC on Fuji. Only the starting HF is set by opening the position at 78% LTV.
+- *Biggest security risk?* The borrower's aWAVAX approval. Mitigated by computing collateral from what Aave actually repaid, per-rescue caps, limited approvals and no admin.
+- *Why Avalanche?* The protection gap: no DeFi Saver here, about $110M of Aave V3 loans, and cheap fast transactions that make small rescues worth a keeper's time.
+- *Isn't this Morpho's pre-liquidation?* Same family of mechanism, proven on Morpho Blue; Aave V3 has nothing equivalent, and Avalanche has no automation either.
+- *Doesn't Aave V4 solve this?* V4's variable bonus applies once liquidation has started (HF < 1); RescueBid acts before that. Most Avalanche Aave debt is still on V3, and a V4 adapter is next.
 
 ## 16. License
 
-TODO: e.g. MIT, see [LICENSE](LICENSE). The template ships with MIT; change it if you need to.
+MIT, see [LICENSE](LICENSE).
 
 ---
 

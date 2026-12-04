@@ -1,20 +1,23 @@
 // RescueBid keeper bot: finds registered borrowers, quotes them and rescues the ones that are rescuable.
 // Usage: pnpm keeper            (one pass)
 //        pnpm keeper --watch    (poll every 15 s)
-import { erc20Abi, formatUnits, maxUint256 } from "viem";
+import { createPublicClient, erc20Abi, formatUnits, http, maxUint256 } from "viem";
+import { avalancheFuji } from "viem/chains";
 import { publicClient, wallet } from "./env.mjs";
 import { deployment, rescueBidAbi } from "./config.mjs";
 
 const keeper = wallet("KEEPER");
 const RB = deployment.rescueBid;
-const CHUNK = 2_000n;
+const CHUNK = 50_000n;
+// The official Fuji RPC caps eth_getLogs at 100 blocks; publicnode serves wide ranges for event scans.
+const logsClient = createPublicClient({ chain: avalancheFuji, transport: http("https://avalanche-fuji-c-chain-rpc.publicnode.com") });
 
 async function borrowers() {
-  const head = await publicClient.getBlockNumber();
+  const head = await logsClient.getBlockNumber();
   const active = new Map();
   for (let from = BigInt(deployment.deployBlock); from <= head; from += CHUNK) {
     const to = from + CHUNK - 1n > head ? head : from + CHUNK - 1n;
-    const logs = await publicClient.getContractEvents({ address: RB, abi: rescueBidAbi, fromBlock: from, toBlock: to });
+    const logs = await logsClient.getContractEvents({ address: RB, abi: rescueBidAbi, fromBlock: from, toBlock: to });
     for (const l of logs) {
       if (l.eventName === "Registered") active.set(l.args.user, true);
       if (l.eventName === "Unregistered") active.delete(l.args.user);
