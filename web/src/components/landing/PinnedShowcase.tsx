@@ -110,75 +110,48 @@ function chapterIndexFromP(p: number): number {
   return 3;
 }
 
-function ShowcaseVisual({
-  p,
-  activeIdx,
-}: {
-  p: number;
-  activeIdx: number;
-}) {
-  // Continuous geometric plane shift inspired by Tresmares's crimson stone-grey stage
-  const blockTilt = -12 + p * 26;
-  const blockShiftX = -18 + p * 36;
+function TelemetryCard({ activeIdx }: { activeIdx: number }) {
   const needleRatio =
     activeIdx === 0 ? 0.74 : activeIdx === 1 ? 0.34 : activeIdx === 2 ? 0.5 : 0.78;
-  const needleX = 110 + needleRatio * 340;
-  const curveFill = activeIdx === 0 ? 0.15 : activeIdx === 1 ? 0.45 : activeIdx === 2 ? 0.78 : 1;
+  const needleX = 28 + needleRatio * 344;
+  const curveFill =
+    activeIdx === 0 ? 0.15 : activeIdx === 1 ? 0.45 : activeIdx === 2 ? 0.78 : 1;
 
   return (
     <svg
-      viewBox="0 0 560 360"
+      viewBox="0 0 400 264"
       aria-hidden="true"
-      className="h-auto max-h-[42dvh] w-full max-w-[600px] select-none"
+      className="h-auto max-h-[34dvh] w-full max-w-[440px] select-none sm:max-h-[40dvh]"
     >
-      {/* Bold Tresmares crimson architectural geometric planes */}
-      <g
-        transform={`translate(${280 + blockShiftX}, 178) rotate(${blockTilt})`}
-        style={{ transition: "transform 420ms cubic-bezier(0.16, 1, 0.3, 1)" }}
-      >
-        <rect x="-148" y="-110" width="126" height="214" fill="#e41613" />
-        <rect
-          x="18"
-          y="-74"
-          width="116"
-          height="168"
-          fill="#e41613"
-          fillOpacity="0.88"
-        />
-      </g>
-
-      {/* Monochrome architectural telemetry frame */}
       <rect
-        x="76"
-        y="46"
-        width="408"
-        height="268"
+        x="1"
+        y="1"
+        width="398"
+        height="262"
         fill="#f2f2f2"
-        fillOpacity="0.9"
         stroke="#2b2b2b"
         strokeWidth="1.2"
       />
 
-      {/* Fine grid hairlines */}
-      <line x1="76" y1="112" x2="484" y2="112" stroke="#d5d5d5" strokeWidth="1" />
-      <line x1="76" y1="246" x2="484" y2="246" stroke="#d5d5d5" strokeWidth="1" />
-      <line x1="280" y1="112" x2="280" y2="246" stroke="#d5d5d5" strokeWidth="1" />
+      <line x1="1" y1="68" x2="399" y2="68" stroke="#d5d5d5" strokeWidth="1" />
+      <line x1="1" y1="210" x2="399" y2="210" stroke="#d5d5d5" strokeWidth="1" />
+      <line x1="200" y1="68" x2="200" y2="210" stroke="#d5d5d5" strokeWidth="1" />
 
-      {/* Top health factor axis */}
+      {/* Health Factor Track */}
       <text
-        x="110"
-        y="74"
+        x="24"
+        y="27"
         fill="#6e6e6e"
         fontSize="10"
         fontWeight="600"
         fontFamily="var(--font-mono), monospace"
         letterSpacing="0.08em"
       >
-        HEALTH FACTOR TRACK
+        HEALTH FACTOR
       </text>
       <text
-        x="450"
-        y="74"
+        x="376"
+        y="27"
         textAnchor="end"
         fill="#2b2b2b"
         fontSize="11"
@@ -194,13 +167,20 @@ function ShowcaseVisual({
               : "1.4474 RESCUED"}
       </text>
 
-      {/* HF Track bar */}
-      <line x1="110" y1="92" x2="450" y2="92" stroke="#2b2b2b" strokeOpacity="0.25" strokeWidth="2" />
-      <line x1="110" y1="92" x2="195" y2="92" stroke="#e41613" strokeWidth="3" />
-      <line x1="278" y1="84" x2="278" y2="100" stroke="#2b2b2b" strokeWidth="1.2" />
+      <line
+        x1="28"
+        y1="47"
+        x2="372"
+        y2="47"
+        stroke="#2b2b2b"
+        strokeOpacity="0.22"
+        strokeWidth="2"
+      />
+      <line x1="28" y1="47" x2="114" y2="47" stroke="#e41613" strokeWidth="3" />
+      <line x1="198" y1="39" x2="198" y2="55" stroke="#2b2b2b" strokeWidth="1.2" />
       <circle
         cx={needleX}
-        cy="92"
+        cy="47"
         r="5.5"
         fill={activeIdx === 1 || activeIdx === 2 ? "#e41613" : "#2b2b2b"}
         style={{ transition: "cx 500ms cubic-bezier(0.16, 1, 0.3, 1)" }}
@@ -208,69 +188,69 @@ function ShowcaseVisual({
 
       {/* Left cell: Bonus Curve */}
       <text
-        x="96"
-        y="134"
+        x="20"
+        y="90"
         fill="#6e6e6e"
         fontSize="9.5"
         fontWeight="600"
         fontFamily="var(--font-mono), monospace"
-        letterSpacing="0.08em"
+        letterSpacing="0.06em"
       >
-        AUCTION BONUS (0.5% → 2.0%)
+        BONUS (0.5% → 2.0%)
       </text>
       <polyline
         fill="none"
         stroke="#2b2b2b"
         strokeWidth="1.5"
-        points="98,220 165,204 224,166 258,148"
+        points="22,184 86,168 142,132 176,112"
       />
       <line
-        x1="98"
-        y1="220"
-        x2={98 + 160 * curveFill}
-        y2={220 - 72 * curveFill}
+        x1="22"
+        y1="184"
+        x2={22 + 154 * curveFill}
+        y2={184 - 72 * curveFill}
         stroke="#e41613"
         strokeWidth="2.5"
         style={{ transition: "all 450ms cubic-bezier(0.16, 1, 0.3, 1)" }}
       />
       <circle
-        cx={98 + 160 * curveFill}
-        cy={220 - 72 * curveFill}
+        cx={22 + 154 * curveFill}
+        cy={184 - 72 * curveFill}
         r="4"
         fill="#e41613"
       />
 
       {/* Right cell: Collateral vs Debt blocks */}
       <text
-        x="300"
-        y="134"
+        x="220"
+        y="90"
         fill="#6e6e6e"
         fontSize="9.5"
         fontWeight="600"
         fontFamily="var(--font-mono), monospace"
-        letterSpacing="0.08em"
+        letterSpacing="0.06em"
       >
         POSITION STATE
       </text>
       <rect
-        x="318"
-        y={activeIdx === 1 ? "166" : "152"}
-        width="44"
-        height={activeIdx === 1 ? "64" : "78"}
+        x="244"
+        y={activeIdx === 1 ? "122" : "108"}
+        width="40"
+        height={activeIdx === 1 ? "62" : "76"}
         fill="#2b2b2b"
         style={{ transition: "all 450ms cubic-bezier(0.16, 1, 0.3, 1)" }}
       />
       <rect
-        x="388"
-        y={activeIdx === 3 ? "190" : "172"}
-        width="44"
-        height={activeIdx === 3 ? "40" : "58"}
+        x="310"
+        y={activeIdx === 3 ? "148" : "128"}
+        width="40"
+        height={activeIdx === 3 ? "36" : "56"}
         fill={activeIdx === 1 || activeIdx === 2 ? "#e41613" : "#6e6e6e"}
         style={{ transition: "all 450ms cubic-bezier(0.16, 1, 0.3, 1)" }}
       />
       <text
-        x="340"
-        y="241"
+        x="264"
+        y="198"
         textAnchor="middle"
         fill="#2b2b2b"
         fontSize="9"
@@ -279,8 +259,8 @@ function ShowcaseVisual({
         aWAVAX
       </text>
       <text
-        x="410"
-        y="241"
+        x="330"
+        y="198"
         textAnchor="middle"
         fill="#2b2b2b"
         fontSize="9"
@@ -291,24 +271,24 @@ function ShowcaseVisual({
 
       {/* Bottom ledger strip */}
       <text
-        x="96"
-        y="282"
+        x="20"
+        y="240"
         fill="#2b2b2b"
-        fontSize="12"
+        fontSize="11"
         fontWeight="500"
         fontFamily="var(--font-mono), monospace"
       >
         {activeIdx === 0 && "CAP 0.15 aWAVAX · RULE ACTIVE"}
         {activeIdx === 1 && "HF 1.1026 < 1.20 TRIGGER"}
         {activeIdx === 2 && "QUOTE: REPAY 0.7376 USDC · +1.23%"}
-        {activeIdx === 3 && "RESCUED ON FUJI · HF 1.1026 → 1.4474"}
+        {activeIdx === 3 && "RESCUED ON FUJI · 1.1026 → 1.4474"}
       </text>
       <text
-        x="464"
-        y="282"
+        x="380"
+        y="240"
         textAnchor="end"
         fill="#e41613"
-        fontSize="12"
+        fontSize="11"
         fontWeight="600"
         fontFamily="var(--font-mono), monospace"
       >
@@ -361,7 +341,7 @@ export function PinnedShowcase() {
 
     measureTarget();
     currentPRef.current = targetPRef.current;
-    setP(currentPRef.current);
+    onScroll();
 
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll, { passive: true });
@@ -387,6 +367,9 @@ export function PinnedShowcase() {
     );
   };
 
+  const blockTilt = -10 + p * 22;
+  const blockShiftX = -14 + p * 28;
+
   return (
     <section
       id="walkthrough"
@@ -394,12 +377,12 @@ export function PinnedShowcase() {
       className="relative z-10 h-[380vh] bg-[#d5d5d5] text-[#2b2b2b] motion-reduce:h-auto"
     >
       {/* Interactive pinned stone-grey stage */}
-      <div className="sticky top-0 flex h-[100dvh] w-full flex-col justify-between overflow-hidden px-5 py-8 sm:px-12 sm:py-12 motion-reduce:hidden">
-        {/* Top bar: chapter nav + counter */}
+      <div className="sticky top-0 flex h-[100dvh] w-full flex-col justify-between overflow-hidden px-5 py-6 sm:px-12 sm:py-10 motion-reduce:hidden">
+        {/* Top bar: chapter nav + non-wrapping counter */}
         <div className="relative z-20 flex items-start justify-between gap-4">
           <nav
             aria-label="Walkthrough stages"
-            className="flex flex-wrap items-center gap-x-5 gap-y-2 sm:flex-col sm:items-start sm:gap-y-1.5"
+            className="flex flex-wrap items-center gap-x-4 gap-y-1.5 sm:flex-col sm:items-start"
           >
             {CHAPTERS.map((item, idx) => {
               const isActive = idx === activeIdx;
@@ -408,13 +391,13 @@ export function PinnedShowcase() {
                   key={item.id}
                   type="button"
                   onClick={() => jumpToChapter(item.jumpP)}
-                  className={`cursor-pointer text-left text-[13px] font-medium tracking-[-0.01em] transition-opacity duration-300 ${
+                  className={`cursor-pointer whitespace-nowrap text-left text-[12.5px] font-medium tracking-[-0.01em] transition-opacity duration-300 sm:text-[13px] ${
                     isActive
                       ? "text-[#2b2b2b] opacity-100"
                       : "text-[#2b2b2b] opacity-40 hover:opacity-75"
                   }`}
                 >
-                  <span className="mr-2 font-mono text-[11px]">
+                  <span className="mr-1.5 font-mono text-[11px]">
                     0{idx + 1}
                   </span>
                   {item.label}
@@ -423,34 +406,55 @@ export function PinnedShowcase() {
             })}
           </nav>
 
-          <p className="font-mono text-xs tracking-wider text-[#2b2b2b]/70">
+          <p className="shrink-0 whitespace-nowrap font-mono text-xs tracking-wider text-[#2b2b2b]/75">
             0{activeIdx + 1} / 0{CHAPTERS.length}
           </p>
         </div>
 
-        {/* Center visual + gigantic Tresmares staggered display title */}
-        <div className="relative my-auto flex items-center justify-center py-4">
-          <ShowcaseVisual p={p} activeIdx={activeIdx} />
+        {/* Center split stage: Crimson planes + giant staggered title (left) and legible TelemetryCard (right) */}
+        <div className="relative mx-auto my-auto grid w-full max-w-[1240px] grid-cols-1 items-center gap-6 py-2 lg:grid-cols-12 lg:gap-10">
+          <div className="relative flex items-center justify-center py-4 lg:col-span-7 lg:py-8">
+            {/* Crimson architectural planes behind display title */}
+            <svg
+              viewBox="0 0 420 260"
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 mx-auto h-full max-h-[240px] w-full max-w-[420px] select-none sm:max-h-[300px]"
+            >
+              <g
+                transform={`translate(${210 + blockShiftX}, 130) rotate(${blockTilt})`}
+                style={{
+                  transition: "transform 420ms cubic-bezier(0.16, 1, 0.3, 1)",
+                }}
+              >
+                <rect x="-132" y="-92" width="112" height="178" fill="#e41613" />
+                <rect
+                  x="16"
+                  y="-62"
+                  width="104"
+                  height="144"
+                  fill="#e41613"
+                  fillOpacity="0.9"
+                />
+              </g>
+            </svg>
 
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center mix-blend-multiply"
-          >
-            <div className="w-full max-w-[1100px] px-2">
-              <p className="text-[clamp(3.25rem,9.5vw,9.25rem)] font-medium leading-[0.82] tracking-[-0.045em] text-[#2b2b2b]/90">
-                <span className="block">{chapter.line1}</span>
-                <span className="block pl-[24vw] text-right sm:pl-[28vw]">
-                  {chapter.line2}
-                </span>
-              </p>
-            </div>
+            <p className="relative z-10 w-full select-none mix-blend-multiply text-[clamp(3rem,7.2vw,6.75rem)] font-medium leading-[0.84] tracking-[-0.045em] text-[#2b2b2b]">
+              <span className="block">{chapter.line1}</span>
+              <span className="block pl-[18vw] lg:pl-[9vw]">
+                {chapter.line2}
+              </span>
+            </p>
+          </div>
+
+          <div className="relative z-10 flex justify-center lg:col-span-5 lg:justify-end">
+            <TelemetryCard activeIdx={activeIdx} />
           </div>
         </div>
 
         {/* Bottom bar: description + link (left) and vertical specs (right) */}
-        <div className="relative z-20 flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
-          <div className="max-w-sm space-y-3">
-            <p className="text-[14px] font-medium leading-[1.35] tracking-[-0.01em] text-[#2b2b2b]">
+        <div className="relative z-20 flex flex-col justify-between gap-4 sm:flex-row sm:items-end sm:gap-6">
+          <div className="max-w-sm space-y-2.5">
+            <p className="text-[13.5px] font-medium leading-[1.35] tracking-[-0.01em] text-[#2b2b2b] sm:text-[14px]">
               {chapter.description}
             </p>
             {chapter.external ? (
@@ -473,13 +477,13 @@ export function PinnedShowcase() {
             )}
           </div>
 
-          <dl className="grid grid-cols-2 gap-x-8 gap-y-3 sm:flex sm:flex-col sm:items-end sm:gap-y-2.5 sm:text-right">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:flex sm:flex-col sm:items-end sm:gap-y-2 sm:text-right">
             {chapter.specs.map((spec) => (
               <div key={spec.key}>
                 <dt className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#555555]">
                   {spec.key}
                 </dt>
-                <dd className="font-mono text-[13px] font-medium text-[#2b2b2b]">
+                <dd className="font-mono text-[12.5px] font-medium text-[#2b2b2b] sm:text-[13px]">
                   {spec.value}
                 </dd>
               </div>
