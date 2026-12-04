@@ -70,11 +70,13 @@ export function KeeperDesk({
   isLoadingLogs,
   logsError,
   onRefresh,
+  onViewHistory,
 }: {
   borrowers: ActiveBorrowerEvent[];
   isLoadingLogs: boolean;
   logsError: Error | null;
   onRefresh: () => void;
+  onViewHistory?: () => void;
 }) {
   const { address, chainId, isConnected } = useConnection();
   const publicClient = usePublicClient({ chainId: fujiConfig.chainId });
@@ -213,6 +215,15 @@ export function KeeperDesk({
     txStatus.phase === "awaiting_wallet" ||
     txStatus.phase === "pending";
 
+  const rescuableCount = useMemo(() => {
+    if (!quoteResults) return 0;
+    return quoteResults.filter(
+      (entry) =>
+        entry?.status === "success" &&
+        Boolean((entry.result as QuoteStruct | undefined)?.rescuable),
+    ).length;
+  }, [quoteResults]);
+
   const handleRescue = async (user: Address, quote: QuoteStruct) => {
     if (!canTransact || !publicClient || !address) return;
     const minCollateralOut = (quote.keeperCollateralOut * 99n) / 100n;
@@ -272,6 +283,7 @@ export function KeeperDesk({
       setTxMeta((prev) => ({
         ...prev,
         phase: "awaiting_wallet",
+        isApprovalStep: false,
         pendingLabel: `Confirm rescue(${shortenAddress(user)}) in wallet…`,
       }));
       const rescueHash = await writeContract.mutateAsync(simRescue.request);
@@ -279,6 +291,7 @@ export function KeeperDesk({
       setTxMeta((prev) => ({
         ...prev,
         phase: "submitted",
+        isApprovalStep: false,
         pendingLabel: `Executing rescue for ${shortenAddress(user)}…`,
       }));
       await publicClient.waitForTransactionReceipt({ hash: rescueHash });
@@ -323,6 +336,7 @@ export function KeeperDesk({
       setTxMeta((prev) => ({
         ...prev,
         phase: "awaiting_wallet",
+        isApprovalStep: false,
         pendingLabel: `Confirm flashRescue(${shortenAddress(user)}) in wallet…`,
       }));
       const hash = await writeContract.mutateAsync(simFlash.request);
@@ -330,6 +344,7 @@ export function KeeperDesk({
       setTxMeta((prev) => ({
         ...prev,
         phase: "submitted",
+        isApprovalStep: false,
         pendingLabel: `Executing atomic Aave flash loan + LFJ V2.2 swap for ${shortenAddress(user)}…`,
       }));
       await publicClient.waitForTransactionReceipt({ hash });
@@ -352,38 +367,88 @@ export function KeeperDesk({
   };
 
   return (
-    <section
-      id="keeper-desk"
-      className="scroll-mt-24 border border-[#d5d5d5] bg-white p-5 sm:p-6"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-medium tracking-[-0.02em] text-[#2b2b2b]">
-            Keeper desk
-          </h2>
-          <p className="text-xs text-[#6e6e6e]">
-            For keepers: protected positions and what you would earn rescuing
-            them right now.
+    <div className="space-y-4">
+      {/* Top 3 Keeper KPI Cards */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div className="rounded-xl border border-[#e5e5e5] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6e6e6e]">
+            Monitored Positions
           </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5 text-xs">
-          <div className="border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-1.5">
-            <span className="text-[#6e6e6e]">Your USDC: </span>
-            <span className="font-mono font-medium text-[#2b2b2b]">
-              {isConnected && usdcBalance !== undefined
-                ? `${formatTokenAmount(usdcBalance, 6, 2)} USDC`
-                : "—"}
+          <div className="mt-2 flex items-baseline justify-between gap-2">
+            <p className="font-serif text-3xl leading-none tracking-[-0.02em] text-[#2b2b2b] tabular-nums">
+              {borrowers.length}
+            </p>
+            <span
+              className={`rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                rescuableCount > 0
+                  ? "border-[#e41613]/30 bg-[#e41613]/10 text-[#e41613]"
+                  : "border-[#e5e5e5] bg-[#fafafa] text-[#6e6e6e]"
+              }`}
+            >
+              Rescuable now: {rescuableCount}
             </span>
           </div>
-          <a
-            href="https://faucet.circle.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-1.5 font-medium text-[#2b2b2b] transition-colors hover:border-[#2b2b2b] hover:bg-white"
-          >
-            Circle USDC Faucet ↗
-          </a>
+        </div>
+
+        <div className="rounded-xl border border-[#e5e5e5] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6e6e6e]">
+            Keeper Capital
+          </p>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <p className="font-mono text-lg font-medium text-[#2b2b2b] tabular-nums">
+              {isConnected && usdcBalance !== undefined
+                ? `${formatTokenAmount(usdcBalance, 6, 2)} USDC`
+                : "$0 USDC mode"}
+            </p>
+            <a
+              href="https://faucet.circle.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-md border border-[#e5e5e5] bg-[#fafafa] px-2 py-0.5 text-[11px] font-medium text-[#2b2b2b] transition-colors hover:border-[#2b2b2b] hover:bg-white"
+            >
+              Faucet ↗
+            </a>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-[#e5e5e5] bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,0.03)]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6e6e6e]">
+            Zero-Capital Route
+          </p>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <p className="text-xs font-medium text-[#2b2b2b]">
+              Aave FlashLoan (5 bps) → LFJ V2.2
+            </p>
+            {isFlashRescueDeployed && (
+              <a
+                href={getAddressUrl(fujiConfig.flashRescue)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 font-mono text-[11px] text-[#555555] underline decoration-[#d5d5d5] underline-offset-2 hover:text-[#2b2b2b] hover:decoration-[#e41613]"
+              >
+                Contract ↗
+              </a>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Main Protected Positions Table Card */}
+      <section
+        id="keeper-desk"
+        className="scroll-mt-24 rounded-xl border border-[#e5e5e5] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-6"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-semibold tracking-[-0.02em] text-[#2b2b2b]">
+              Protected Positions
+            </h2>
+            <p className="mt-0.5 text-xs text-[#6e6e6e]">
+              Live `quote()` and `previewFlashRescue()` profitability read
+              directly from Fuji.
+            </p>
+          </div>
+
           <button
             type="button"
             onClick={() => {
@@ -392,252 +457,277 @@ export function KeeperDesk({
               void refetchFlashPreviews();
             }}
             disabled={!isRescueBidDeployed || isLoadingLogs}
-            className="border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-1.5 font-medium text-[#2b2b2b] transition-colors hover:border-[#2b2b2b] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-[#dcdcdc] bg-[#fafafa] px-3 py-1.5 text-xs font-medium text-[#2b2b2b] transition-colors hover:border-[#2b2b2b] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isLoadingLogs ? "Scanning…" : "Refresh"}
           </button>
         </div>
-      </div>
 
-      {!isRescueBidDeployed ? (
-        <div className="mt-4 border border-amber-400 bg-amber-50 p-4 text-xs text-amber-900">
-          Protection contract is not configured for this network yet.
-        </div>
-      ) : logsError ? (
-        <div className="mt-4 border border-[#e41613]/40 bg-[#e41613]/5 p-4 text-xs text-[#e41613]">
-          Failed to scan Registered events: {parseErrorMessage(logsError)}
-        </div>
-      ) : isLoadingLogs ? (
-        <div className="mt-4 space-y-2">
-          {[0, 1].map((idx) => (
-            <div
-              key={idx}
-              className="h-14 animate-pulse border border-[#d5d5d5] bg-[#f7f7f7]"
-            />
-          ))}
-        </div>
-      ) : borrowers.length === 0 ? (
-        <div className="mt-4 border border-dashed border-[#d5d5d5] bg-[#f7f7f7] p-6 text-center text-xs text-[#6e6e6e]">
-          No protected positions yet. Once a borrower saves a rule above, it
-          appears here for keepers.
-        </div>
-      ) : (
-        <>
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[720px] border-collapse text-left text-xs">
-              <thead>
-                <tr className="border-b border-[#d5d5d5] text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
-                  <th className="py-2.5 pr-4 font-bold">Borrower</th>
-                  <th className="py-2.5 px-3 font-bold">Health Factor</th>
-                  <th className="py-2.5 px-3 font-bold">Status</th>
-                  <th className="py-2.5 px-3 font-bold">Bonus</th>
-                  <th className="py-2.5 px-3 font-bold">You repay (USDC)</th>
-                  <th className="py-2.5 px-3 font-bold">
-                    You receive (aWAVAX, after fee)
-                  </th>
-                  <th className="py-2.5 pl-3 text-right font-bold">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#d5d5d5]">
-                {borrowers.map((borrower, index) => {
-                  const quoteEntry = quoteResults?.[index];
-                  const quote =
-                    quoteEntry?.status === "success"
-                      ? (quoteEntry.result as QuoteStruct)
+        {!isRescueBidDeployed ? (
+          <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900">
+            Protection contract is not configured for this network yet.
+          </div>
+        ) : logsError ? (
+          <div className="mt-4 rounded-lg border border-[#e41613]/40 bg-[#e41613]/5 p-4 text-xs text-[#e41613]">
+            Failed to scan Registered events: {parseErrorMessage(logsError)}
+          </div>
+        ) : isLoadingLogs ? (
+          <div className="mt-4 space-y-2">
+            {[0, 1].map((idx) => (
+              <div
+                key={idx}
+                className="h-14 animate-pulse rounded-lg border border-[#ececec] bg-[#fafafa]"
+              />
+            ))}
+          </div>
+        ) : borrowers.length === 0 ? (
+          <div className="mt-4 rounded-lg border border-dashed border-[#dcdcdc] bg-[#fafafa] p-6 text-center text-xs text-[#6e6e6e]">
+            No protected positions yet. Once a borrower saves a rule on the
+            Protect tab, it appears here for keepers.
+          </div>
+        ) : (
+          <>
+            <div className="mt-4 overflow-x-auto">
+              <table className="w-full min-w-[720px] border-collapse text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#e5e5e5] text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6e6e6e]">
+                    <th className="py-2.5 pr-4">Borrower</th>
+                    <th className="py-2.5 px-3">Health Factor</th>
+                    <th className="py-2.5 px-3">Status</th>
+                    <th className="py-2.5 px-3">Bonus</th>
+                    <th className="py-2.5 px-3">You Repay</th>
+                    <th className="py-2.5 px-3">Collateral Out</th>
+                    <th className="py-2.5 pl-3 text-right">Execute</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#ececec]">
+                  {borrowers.map((borrower, index) => {
+                    const quoteEntry = quoteResults?.[index];
+                    const quote =
+                      quoteEntry?.status === "success"
+                        ? (quoteEntry.result as QuoteStruct)
+                        : undefined;
+                    const flashEntry = flashPreviewResults?.[index];
+                    const flashTuple =
+                      flashEntry?.status === "success"
+                        ? (flashEntry.result as readonly [
+                            boolean,
+                            bigint,
+                            bigint,
+                            bigint,
+                            bigint,
+                            bigint,
+                          ])
+                        : undefined;
+                    const flashPreview: FlashPreview | undefined = flashTuple
+                      ? {
+                          ok: flashTuple[0],
+                          borrow: flashTuple[1],
+                          collOut: flashTuple[2],
+                          swapOut: flashTuple[3],
+                          premium: flashTuple[4],
+                          profit: flashTuple[5],
+                        }
                       : undefined;
-                  const flashEntry = flashPreviewResults?.[index];
-                  const flashTuple =
-                    flashEntry?.status === "success"
-                      ? (flashEntry.result as readonly [
-                          boolean,
-                          bigint,
-                          bigint,
-                          bigint,
-                          bigint,
-                          bigint,
-                        ])
-                      : undefined;
-                  const flashPreview: FlashPreview | undefined = flashTuple
-                    ? {
-                        ok: flashTuple[0],
-                        borrow: flashTuple[1],
-                        collOut: flashTuple[2],
-                        swapOut: flashTuple[3],
-                        premium: flashTuple[4],
-                        profit: flashTuple[5],
-                      }
-                    : undefined;
-                  const hfTone = quote
-                    ? getHealthFactorTone(quote.healthFactor)
-                    : "green";
-                  const isTargetBusy =
-                    isBusy && txMeta.targetUser === borrower.user;
-                  const isDemo =
-                    borrower.user.toLowerCase() === DEMO_BORROWER.toLowerCase();
+                    const hfTone = quote
+                      ? getHealthFactorTone(quote.healthFactor)
+                      : "green";
+                    const isTargetBusy =
+                      isBusy && txMeta.targetUser === borrower.user;
+                    const isDemo =
+                      borrower.user.toLowerCase() ===
+                      DEMO_BORROWER.toLowerCase();
 
-                  return (
-                    <tr key={borrower.user} className="hover:bg-[#f7f7f7]">
-                      <td className="py-3.5 pr-4 whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          <a
-                            href={getAddressUrl(borrower.user)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-2 hover:decoration-[#e41613]"
-                          >
-                            {shortenAddress(borrower.user)} ↗
-                          </a>
-                          {isDemo && (
-                            <span className="inline-flex items-center border border-[#d5d5d5] bg-[#f7f7f7] px-1.5 py-0.5 font-sans text-[10px] font-bold uppercase tracking-[0.06em] text-[#6e6e6e]">
-                              DEMO
+                    return (
+                      <tr key={borrower.user} className="hover:bg-[#fafafa]">
+                        <td className="py-3.5 pr-4 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <a
+                              href={getAddressUrl(borrower.user)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-2 hover:decoration-[#e41613]"
+                            >
+                              {shortenAddress(borrower.user)} ↗
+                            </a>
+                            {isDemo && (
+                              <span className="inline-flex items-center rounded-full border border-[#e5e5e5] bg-[#fafafa] px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.04em] text-[#6e6e6e]">
+                                Demo
+                              </span>
+                            )}
+                          </div>
+                          <div className="mt-0.5 text-[11px] text-[#6e6e6e]">
+                            Trigger {Number(borrower.triggerHFBps) / 10000} →
+                            Target {Number(borrower.targetHFBps) / 10000}
+                          </div>
+                        </td>
+
+                        <td className="py-3.5 px-3 font-mono font-semibold whitespace-nowrap">
+                          {isLoadingQuotes ? (
+                            <span className="text-[#6e6e6e]">…</span>
+                          ) : quote ? (
+                            <span className={getHealthToneClasses(hfTone)}>
+                              {formatHealthFactor(quote.healthFactor)}
+                            </span>
+                          ) : (
+                            <span className="text-[#6e6e6e]">—</span>
+                          )}
+                        </td>
+
+                        <td className="py-3.5 px-3 whitespace-nowrap">
+                          {isLoadingQuotes ? (
+                            <span className="text-[#6e6e6e]">Quoting…</span>
+                          ) : quote?.rescuable ? (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#e41613]/30 bg-[#e41613]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#e41613]">
+                              <span className="h-1.5 w-1.5 rounded-full bg-[#e41613]" />
+                              Rescuable
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1 rounded-full border border-[#e5e5e5] bg-[#fafafa] px-2.5 py-0.5 text-[11px] font-medium text-[#6e6e6e]">
+                              Standby
                             </span>
                           )}
-                        </div>
-                        <div className="mt-0.5 text-[11px] text-[#6e6e6e]">
-                          Trigger {Number(borrower.triggerHFBps) / 10000} →
-                          Target {Number(borrower.targetHFBps) / 10000}
-                        </div>
-                      </td>
+                        </td>
 
-                      <td className="py-3.5 px-3 font-mono font-semibold whitespace-nowrap">
-                        {isLoadingQuotes ? (
-                          <span className="text-[#6e6e6e]">…</span>
-                        ) : quote ? (
-                          <span className={getHealthToneClasses(hfTone)}>
-                            {formatHealthFactor(quote.healthFactor)}
-                          </span>
-                        ) : (
-                          <span className="text-[#6e6e6e]">—</span>
-                        )}
-                      </td>
+                        <td className="py-3.5 px-3 font-mono whitespace-nowrap text-[#2b2b2b]">
+                          {quote ? formatBpsPercent(quote.bonusBps) : "—"}
+                        </td>
 
-                      <td className="py-3.5 px-3 whitespace-nowrap">
-                        {isLoadingQuotes ? (
-                          <span className="text-[#6e6e6e]">Quoting…</span>
-                        ) : quote?.rescuable ? (
-                          <span className="inline-flex items-center border border-[#e41613]/40 bg-[#e41613]/10 px-2 py-0.5 text-[11px] font-medium text-[#e41613]">
-                            Rescuable
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center border border-[#d5d5d5] bg-[#f7f7f7] px-2 py-0.5 text-[11px] text-[#6e6e6e]">
-                            Standby
-                          </span>
-                        )}
-                      </td>
+                        <td className="py-3.5 px-3 font-mono whitespace-nowrap text-[#2b2b2b]">
+                          {quote
+                            ? `${formatTokenAmount(quote.maxRepay, 6, 2)} USDC`
+                            : "—"}
+                        </td>
 
-                      <td className="py-3.5 px-3 font-mono whitespace-nowrap text-[#2b2b2b]">
-                        {quote ? formatBpsPercent(quote.bonusBps) : "—"}
-                      </td>
+                        <td className="py-3.5 px-3 font-mono whitespace-nowrap text-[#2b2b2b]">
+                          {quote
+                            ? `${formatTokenAmount(quote.keeperCollateralOut, 18, 4)} aWAVAX`
+                            : "—"}
+                        </td>
 
-                      <td className="py-3.5 px-3 font-mono whitespace-nowrap text-[#2b2b2b]">
-                        {quote ? formatTokenAmount(quote.maxRepay, 6, 2) : "—"}
-                      </td>
+                        <td className="py-3.5 pl-3 text-right whitespace-nowrap">
+                          <div className="inline-flex flex-wrap items-center justify-end gap-2">
+                            {isFlashRescueDeployed && (
+                              <div className="flex flex-col items-end">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    handleFlashRescue(borrower.user)
+                                  }
+                                  disabled={
+                                    !canTransact ||
+                                    !quote?.rescuable ||
+                                    !flashPreview?.ok ||
+                                    isBusy
+                                  }
+                                  title={
+                                    !isConnected
+                                      ? "Connect wallet (only AVAX gas needed)"
+                                      : isWrongChain
+                                        ? "Switch to Avalanche Fuji"
+                                        : !quote?.rescuable
+                                          ? "Position is currently healthy (above trigger)"
+                                          : !flashPreview?.ok
+                                            ? "LFJ V2.2 pool not profitable or not seeded yet"
+                                            : "Execute zero-capital flash rescue via Aave V3 + LFJ V2.2"
+                                  }
+                                  className="rounded-lg bg-[#2b2b2b] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#111111] disabled:cursor-not-allowed disabled:bg-[#f2f2f2] disabled:text-[#9a9a9a]"
+                                >
+                                  {isTargetBusy
+                                    ? "Working…"
+                                    : "Flash Rescue ($0)"}
+                                </button>
+                                {quote?.rescuable && flashPreview?.ok && (
+                                  <span className="mt-0.5 font-mono text-[10px] text-emerald-700">
+                                    +
+                                    {formatTokenAmount(
+                                      flashPreview.profit,
+                                      6,
+                                      4,
+                                    )}{" "}
+                                    USDC est.
+                                  </span>
+                                )}
+                              </div>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                quote && handleRescue(borrower.user, quote)
+                              }
+                              disabled={
+                                !canTransact ||
+                                !quote ||
+                                !quote.rescuable ||
+                                quote.maxRepay === 0n ||
+                                isBusy
+                              }
+                              title={
+                                !isConnected
+                                  ? "Connect wallet to rescue"
+                                  : isWrongChain
+                                    ? "Switch to Avalanche Fuji"
+                                    : !quote?.rescuable
+                                      ? "Position is currently healthy (above trigger)"
+                                      : "Approve USDC and execute rescue"
+                              }
+                              className="rounded-lg bg-[#e41613] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#c81210] disabled:cursor-not-allowed disabled:bg-[#f2f2f2] disabled:text-[#9a9a9a]"
+                            >
+                              {isTargetBusy ? "Working…" : "Rescue"}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
 
-                      <td className="py-3.5 px-3 font-mono whitespace-nowrap text-[#2b2b2b]">
-                        {quote
-                          ? formatTokenAmount(quote.keeperCollateralOut, 18, 4)
-                          : "—"}
-                      </td>
+            {!isLoadingQuotes && rescuableCount === 0 && (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e8e8e8] bg-[#f7f7f7] px-3.5 py-2.5 text-xs">
+                <p className="text-[#555555]">
+                  Demo borrower is safely in{" "}
+                  <span className="font-semibold text-[#2b2b2b]">Standby</span>{" "}
+                  above its 1.20 trigger after our live Fuji rescue. Actions
+                  enable automatically whenever any registered position dips
+                  below trigger.
+                </p>
+                {onViewHistory && (
+                  <button
+                    type="button"
+                    onClick={onViewHistory}
+                    className="shrink-0 font-medium text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-4 transition-colors hover:text-[#e41613] hover:decoration-[#e41613]"
+                  >
+                    View confirmed rescue →
+                  </button>
+                )}
+              </div>
+            )}
+          </>
+        )}
 
-                      <td className="py-3.5 pl-3 text-right whitespace-nowrap">
-                        <div className="inline-flex flex-wrap items-center justify-end gap-2">
-                          {isFlashRescueDeployed && (
-                            <div className="flex flex-col items-end">
-                              <button
-                                type="button"
-                                onClick={() => handleFlashRescue(borrower.user)}
-                                disabled={
-                                  !canTransact ||
-                                  !quote?.rescuable ||
-                                  !flashPreview?.ok ||
-                                  isBusy
-                                }
-                                title={
-                                  !isConnected
-                                    ? "Connect wallet (only AVAX gas needed)"
-                                    : isWrongChain
-                                      ? "Switch to Avalanche Fuji"
-                                      : !quote?.rescuable
-                                        ? "Position is not currently rescuable"
-                                        : !flashPreview?.ok
-                                          ? "LFJ V2.2 pool not profitable or not seeded yet"
-                                          : "Execute zero-capital flash rescue via Aave V3 + LFJ V2.2"
-                                }
-                                className="rounded-none border border-[#2b2b2b] bg-[#2b2b2b] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#111111] disabled:cursor-not-allowed disabled:border-[#d5d5d5] disabled:bg-[#f7f7f7] disabled:text-[#8a8a8a]"
-                              >
-                                {isTargetBusy
-                                  ? "Working…"
-                                  : "Flash Rescue ($0)"}
-                              </button>
-                              {quote?.rescuable && flashPreview?.ok && (
-                                <span className="mt-0.5 font-mono text-[10px] text-emerald-700">
-                                  +{formatTokenAmount(flashPreview.profit, 6, 4)}{" "}
-                                  USDC est.
-                                </span>
-                              )}
-                            </div>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() =>
-                              quote && handleRescue(borrower.user, quote)
-                            }
-                            disabled={
-                              !canTransact ||
-                              !quote ||
-                              !quote.rescuable ||
-                              quote.maxRepay === 0n ||
-                              isBusy
-                            }
-                            title={
-                              !isConnected
-                                ? "Connect wallet to rescue"
-                                : isWrongChain
-                                  ? "Switch to Avalanche Fuji"
-                                  : !quote?.rescuable
-                                    ? "Position is not currently rescuable"
-                                    : "Approve USDC and execute rescue"
-                            }
-                            className="rounded-none bg-[#e41613] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#c81210] disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:text-[#8a8a8a]"
-                          >
-                            {isTargetBusy ? "Working…" : "Rescue"}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-
-          <p className="mt-3 text-[11px] text-[#6e6e6e]">
-            Standby: health factor is above the owner&apos;s trigger, nothing to
-            do. Rescuable: below trigger, anyone can rescue for the shown bonus.
+        {!isConnected && isRescueBidDeployed && borrowers.length > 0 && (
+          <p className="mt-3 text-xs text-[#6e6e6e]">
+            Connect a wallet to execute rescues: Flash Rescue ($0 USDC) uses an
+            Aave V3 flash loan + LFJ V2.2 swap and needs only AVAX gas; standard
+            Rescue uses wallet USDC.
           </p>
-        </>
-      )}
+        )}
+        {isWrongChain && (
+          <p className="mt-3 text-xs font-medium text-amber-800">
+            Switch to Avalanche Fuji to execute rescues.
+          </p>
+        )}
 
-      {!isConnected && isRescueBidDeployed && borrowers.length > 0 && (
-        <p className="mt-3 text-xs text-[#6e6e6e]">
-          Connect a wallet to execute a rescue: Flash Rescue ($0 USDC) uses an
-          Aave V3 flash loan + LFJ V2.2 swap and needs only AVAX gas; standard
-          Rescue uses wallet USDC.
-        </p>
-      )}
-      {isWrongChain && (
-        <p className="mt-3 text-xs font-medium text-amber-800">
-          Switch to Avalanche Fuji to execute rescues.
-        </p>
-      )}
-
-      <TxStatusBanner
-        status={txStatus}
-        onDismiss={() => {
-          setTxHash(undefined);
-          setTxMeta(IDLE_META);
-        }}
-      />
-    </section>
+        <TxStatusBanner
+          status={txStatus}
+          onDismiss={() => {
+            setTxHash(undefined);
+            setTxMeta(IDLE_META);
+          }}
+        />
+      </section>
+    </div>
   );
 }

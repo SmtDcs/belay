@@ -66,7 +66,7 @@ export function TxStatusBanner({
 
   return (
     <div
-      className={`mt-3 border px-3.5 py-2.5 text-xs ${tone.border} ${tone.bg}`}
+      className={`mt-3 rounded-lg border px-3.5 py-2.5 text-xs ${tone.border} ${tone.bg}`}
       role="status"
     >
       <div className="flex items-start justify-between gap-3">

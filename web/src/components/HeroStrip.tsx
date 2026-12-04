@@ -1,10 +1,24 @@
 "use client";
 
 import { useReadContract } from "wagmi";
-import { aaveOracleAbi, fujiConfig, isRescueBidDeployed } from "@/config/abis";
+import {
+  aaveOracleAbi,
+  fujiConfig,
+  isFlashRescueDeployed,
+  isRescueBidDeployed,
+} from "@/config/abis";
+import { DEMO_BORROWER } from "@/config/demo";
 import { formatUsdBase, getAddressUrl, shortenAddress } from "@/lib/format";
 
-export function HeroStrip() {
+export function HeroStrip({
+  previewing,
+  isConnected,
+  onTogglePreview,
+}: {
+  previewing: boolean;
+  isConnected: boolean;
+  onTogglePreview: (next: boolean) => void;
+}) {
   const { data: wavaxPrice } = useReadContract({
     address: fujiConfig.oracle,
     abi: aaveOracleAbi,
@@ -14,65 +28,105 @@ export function HeroStrip() {
   });
 
   return (
-    <section className="border border-[#d5d5d5] bg-[#f7f7f7]">
-      <div className="grid grid-cols-2 divide-x divide-y divide-[#d5d5d5] sm:grid-cols-4 sm:divide-y-0">
-        <div className="p-4 sm:p-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#6e6e6e]">
-            Protected market
-          </p>
-          <p className="mt-2 font-mono text-sm font-medium text-[#2b2b2b]">
-            WAVAX / USDC
-          </p>
-        </div>
+    <div className="space-y-3">
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e5e5e5] bg-white px-4 py-2.5 text-xs shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <span className="inline-flex items-center gap-1.5 font-medium text-[#2b2b2b]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#e41613]" />
+            Aave V3 · WAVAX / USDC
+          </span>
 
-        <div className="p-4 sm:p-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#6e6e6e]">
-            AVAX / USD
-          </p>
-          <p className="mt-1.5 font-serif text-2xl leading-none tracking-[-0.02em] text-[#2b2b2b] tabular-nums">
-            {wavaxPrice !== undefined ? formatUsdBase(wavaxPrice) : "—"}
-          </p>
-        </div>
+          <span className="hidden h-3.5 w-px bg-[#e5e5e5] sm:inline-block" />
 
-        <div className="p-4 sm:p-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#6e6e6e]">
-            Rescue cost
-          </p>
-          <p className="mt-1.5 font-serif text-2xl leading-none tracking-[-0.02em] text-[#e41613] tabular-nums">
-            0.5–2%{" "}
-            <span className="mt-1 block font-sans text-[11px] font-normal tracking-normal text-[#6e6e6e] sm:mt-0 sm:inline">
-              vs 5% Aave liquidation
+          <span className="text-[#6e6e6e]">
+            AVAX{" "}
+            <span className="font-mono font-medium text-[#2b2b2b] tabular-nums">
+              {wavaxPrice !== undefined ? formatUsdBase(wavaxPrice) : "—"}
             </span>
-          </p>
+          </span>
+
+          <span className="hidden h-3.5 w-px bg-[#e5e5e5] sm:inline-block" />
+
+          <span className="text-[#6e6e6e]">
+            Rescue{" "}
+            <span className="font-mono font-medium text-[#e41613]">
+              0.5–2%
+            </span>{" "}
+            <span className="text-[#8a8a8a]">vs 5–9% Liq.</span>
+          </span>
+
+          {isRescueBidDeployed && (
+            <>
+              <span className="hidden h-3.5 w-px bg-[#e5e5e5] md:inline-block" />
+              <div className="flex items-center gap-2.5">
+                <a
+                  href={getAddressUrl(fujiConfig.rescueBid)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-mono text-[11px] text-[#555555] underline decoration-[#dcdcdc] underline-offset-4 transition-colors hover:text-[#2b2b2b] hover:decoration-[#e41613]"
+                >
+                  RescueBid ↗
+                </a>
+                {isFlashRescueDeployed && (
+                  <a
+                    href={getAddressUrl(fujiConfig.flashRescue)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-mono text-[11px] text-[#555555] underline decoration-[#dcdcdc] underline-offset-4 transition-colors hover:text-[#2b2b2b] hover:decoration-[#e41613]"
+                  >
+                    FlashRescue ↗
+                  </a>
+                )}
+              </div>
+            </>
+          )}
         </div>
 
-        <div className="p-4 sm:p-5">
-          <p className="text-[11px] font-bold uppercase tracking-[0.06em] text-[#6e6e6e]">
-            Contract
-          </p>
-          <p className="mt-2 font-mono text-sm font-medium text-[#2b2b2b]">
-            {isRescueBidDeployed ? (
-              <a
-                href={getAddressUrl(fujiConfig.rescueBid)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 whitespace-nowrap underline decoration-[#d5d5d5] underline-offset-4 transition-colors hover:decoration-[#e41613]"
+        <div className="flex items-center gap-2">
+          {previewing ? (
+            <div className="inline-flex items-center gap-2 rounded-lg border border-[#e5e5e5] bg-[#fafafa] py-1 pr-1.5 pl-2.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
+              <span className="text-[11px] font-medium text-[#2b2b2b]">
+                Demo Preview ·{" "}
+                <span className="font-mono text-[#6e6e6e]">
+                  {shortenAddress(DEMO_BORROWER)}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => onTogglePreview(false)}
+                className="rounded-md border border-[#e5e5e5] bg-white px-2 py-0.5 text-[11px] font-medium text-[#555555] transition-colors hover:border-[#2b2b2b] hover:text-[#2b2b2b]"
               >
-                {shortenAddress(fujiConfig.rescueBid)} ↗
-              </a>
-            ) : (
-              <span className="text-amber-800">Not deployed</span>
-            )}
-          </p>
+                Exit
+              </button>
+            </div>
+          ) : !isConnected ? (
+            <button
+              type="button"
+              onClick={() => onTogglePreview(true)}
+              className="rounded-lg border border-[#dcdcdc] bg-[#fafafa] px-3 py-1 text-[11px] font-medium text-[#2b2b2b] transition-colors hover:border-[#2b2b2b] hover:bg-white"
+            >
+              Preview Demo Borrower
+            </button>
+          ) : (
+            <a
+              href="https://app.aave.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-lg border border-[#e5e5e5] bg-[#fafafa] px-3 py-1 text-[11px] font-medium text-[#2b2b2b] transition-colors hover:border-[#2b2b2b] hover:bg-white"
+            >
+              Manage on Aave ↗
+            </a>
+          )}
         </div>
-      </div>
+      </section>
 
       {!isRescueBidDeployed && (
-        <p className="border-t border-[#d5d5d5] bg-amber-50 px-4 py-2 text-xs text-amber-900">
+        <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-900">
           Protection contract is not configured for this network yet. Aave V3
           position and oracle reads remain live on Fuji.
         </p>
       )}
-    </section>
+    </div>
   );
 }

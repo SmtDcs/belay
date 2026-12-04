@@ -17,12 +17,7 @@ import {
   isRescueBidDeployed,
   rescueBidAbi,
 } from "@/config/abis";
-import {
-  formatBpsPercent,
-  formatBpsRatio,
-  formatTokenAmount,
-  parseErrorMessage,
-} from "@/lib/format";
+import { parseErrorMessage } from "@/lib/format";
 import { TxStatusBanner, type TxStatusState } from "./TxStatusBanner";
 
 const MAX_UINT128 = (1n << 128n) - 1n;
@@ -47,23 +42,23 @@ const RULE_PRESETS = [
     target: "1.60",
     minBonus: "0.5",
     maxBonus: "1.5",
-    caption: "Rescued early, cheapest bonus.",
+    range: "1.30 → 1.60",
   },
   {
-    label: "Balanced (demo)",
+    label: "Balanced",
     trigger: "1.20",
     target: "1.45",
     minBonus: "0.5",
     maxBonus: "2.0",
-    caption: "The rule used in our live Fuji rescue.",
+    range: "1.20 → 1.45",
   },
   {
-    label: "Last resort",
+    label: "Last Resort",
     trigger: "1.08",
     target: "1.25",
     minBonus: "1.0",
     maxBonus: "3.0",
-    caption: "Only steps in just before liquidation.",
+    range: "1.08 → 1.25",
   },
 ] as const;
 
@@ -119,19 +114,32 @@ export function ProtectionCard({
   onActivityChange,
   viewAddress,
   previewing = false,
+  triggerInput: controlledTrigger,
+  targetInput: controlledTarget,
+  onTriggerInputChange,
+  onTargetInputChange,
 }: {
   onActivityChange: () => void;
   viewAddress?: Address;
   previewing?: boolean;
+  triggerInput?: string;
+  targetInput?: string;
+  onTriggerInputChange?: (value: string) => void;
+  onTargetInputChange?: (value: string) => void;
 }) {
   const { address, chainId, isConnected } = useConnection();
   const publicClient = usePublicClient({ chainId: fujiConfig.chainId });
   const writeContract = useWriteContract();
 
-  const [triggerInput, setTriggerInput] = useState("1.20");
-  const [targetInput, setTargetInput] = useState("1.45");
+  const [localTrigger, setLocalTrigger] = useState("1.20");
+  const [localTarget, setLocalTarget] = useState("1.45");
   const [minBonusInput, setMinBonusInput] = useState("0.5");
   const [maxBonusInput, setMaxBonusInput] = useState("2.0");
+
+  const triggerInput = controlledTrigger ?? localTrigger;
+  const targetInput = controlledTarget ?? localTarget;
+  const setTriggerInput = onTriggerInputChange ?? setLocalTrigger;
+  const setTargetInput = onTargetInputChange ?? setLocalTarget;
 
   const [approvalEdited, setApprovalEdited] = useState(false);
   const [customApprovalInput, setCustomApprovalInput] = useState("");
@@ -161,11 +169,7 @@ export function ProtectionCard({
     chainId: fujiConfig.chainId,
   });
 
-  const {
-    data: currentRule,
-    refetch: refetchRule,
-    isLoading: isLoadingRule,
-  } = useReadContract({
+  const { data: currentRule, refetch: refetchRule } = useReadContract({
     address: fujiConfig.rescueBid,
     abi: rescueBidAbi,
     functionName: "getRule",
@@ -273,15 +277,17 @@ export function ProtectionCard({
         hash: txHash,
       };
     }
-    if (txHash && receipt.isError) {
+    if (txHash && (receipt.isError || receipt.data?.status === "reverted")) {
       return {
         phase: "failed",
         label: "Transaction failed on-chain",
         hash: txHash,
-        error: parseErrorMessage(receipt.error),
+        error: receipt.isError
+          ? parseErrorMessage(receipt.error)
+          : "Transaction reverted on-chain.",
       };
     }
-    if (txHash && receipt.isSuccess) {
+    if (txHash && receipt.isSuccess && receipt.data?.status === "success") {
       return {
         phase: "confirmed",
         label: txMeta.confirmedLabel,
@@ -293,7 +299,14 @@ export function ProtectionCard({
       label: txMeta.pendingLabel,
       hash: txHash,
     };
-  }, [txMeta, txHash, receipt.isError, receipt.isSuccess, receipt.error]);
+  }, [
+    txMeta,
+    txHash,
+    receipt.isError,
+    receipt.isSuccess,
+    receipt.error,
+    receipt.data?.status,
+  ]);
 
   const isBusy =
     txStatus.phase === "simulating" ||
@@ -490,87 +503,35 @@ export function ProtectionCard({
     currentAllowance >= parsedApproval;
 
   return (
-    <section className="border border-[#d5d5d5] bg-white p-5 sm:p-6">
+    <section className="rounded-xl border border-[#e5e5e5] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h2 className="text-base font-medium tracking-[-0.02em] text-[#2b2b2b]">
-            Protection
+          <h2 className="text-base font-semibold tracking-[-0.02em] text-[#2b2b2b]">
+            Protection Guardrail
           </h2>
-          <p className="text-xs text-[#6e6e6e]">
-            Choose when you get rescued and how much it may cost you.
+          <p className="mt-0.5 text-xs text-[#6e6e6e]">
+            Keep your existing Aave position. One limited approval, zero custody.
           </p>
         </div>
-        {isRescueBidDeployed && Boolean(readAddress) && currentRule?.active && (
-          <span className="inline-flex items-center gap-1.5 border border-emerald-600/40 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
-            Active rule
+        {previewing && (
+          <span className="rounded-full border border-[#e5e5e5] bg-[#fafafa] px-2.5 py-0.5 text-[11px] font-medium text-[#6e6e6e]">
+            Read-only preview
           </span>
         )}
       </div>
 
       {!isRescueBidDeployed ? (
-        <div className="mt-4 border border-amber-400 bg-amber-50 p-4 text-xs text-amber-900">
+        <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900">
           Protection contract is not configured for this network yet.
         </div>
       ) : (
-        <div className="mt-4 space-y-4">
-          {readAddress && (
-            <div className="border border-[#d5d5d5] bg-[#f7f7f7] p-3.5 text-xs">
-              {isLoadingRule ? (
-                <p className="text-[#6e6e6e]">Loading current rule…</p>
-              ) : currentRule?.active ? (
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                  <div>
-                    <p className="text-[#6e6e6e]">Trigger → Target HF</p>
-                    <p className="mt-0.5 font-mono font-medium text-[#2b2b2b]">
-                      {formatBpsRatio(currentRule.triggerHFBps)} →{" "}
-                      {formatBpsRatio(currentRule.targetHFBps)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[#6e6e6e]">Bonus curve</p>
-                    <p className="mt-0.5 font-mono font-medium text-[#2b2b2b]">
-                      {formatBpsPercent(currentRule.minBonusBps)} –{" "}
-                      {formatBpsPercent(currentRule.maxBonusBps)}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[#6e6e6e]">Max seize / rescue</p>
-                    <p className="mt-0.5 font-mono font-medium text-[#2b2b2b]">
-                      {formatTokenAmount(currentRule.maxSeizePerRescue, 18, 4)}{" "}
-                      aWAVAX
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[#6e6e6e]">Current allowance</p>
-                    <p className="mt-0.5 font-mono font-medium text-[#2b2b2b]">
-                      {currentAllowance !== undefined
-                        ? `${formatTokenAmount(currentAllowance, 18, 4)} aWAVAX`
-                        : "—"}
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[#6e6e6e]">
-                    No active rescue rule for this wallet.
-                  </span>
-                  {currentAllowance !== undefined && currentAllowance > 0n && (
-                    <span className="font-mono text-[#2b2b2b]">
-                      Existing allowance:{" "}
-                      {formatTokenAmount(currentAllowance, 18, 4)} aWAVAX
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
-
+        <div className="mt-5 space-y-4">
+          {/* Segmented Preset Control */}
           <div className="space-y-1.5">
-            <p className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
-              Start from a preset
+            <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6e6e6e]">
+              Strategy Preset
             </p>
-            <div className="grid grid-cols-1 divide-y divide-[#d5d5d5] border border-[#d5d5d5] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#f4f4f5] p-1">
               {RULE_PRESETS.map((preset) => {
                 const isActive =
                   triggerInput.trim() !== "" &&
@@ -592,10 +553,10 @@ export function ProtectionCard({
                       setMinBonusInput(preset.minBonus);
                       setMaxBonusInput(preset.maxBonus);
                     }}
-                    className={`flex flex-col items-start p-2.5 text-left transition-colors ${
+                    className={`flex flex-col items-start rounded-md px-3 py-2 text-left transition-all ${
                       isActive
-                        ? "bg-[#2b2b2b] text-white"
-                        : "bg-[#f7f7f7] text-[#2b2b2b] hover:bg-white"
+                        ? "bg-white text-[#2b2b2b] shadow-xs"
+                        : "text-[#6e6e6e] hover:text-[#2b2b2b]"
                     }`}
                   >
                     <span className="flex w-full items-center justify-between gap-1.5 text-xs font-medium">
@@ -604,12 +565,8 @@ export function ProtectionCard({
                         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#e41613]" />
                       )}
                     </span>
-                    <span
-                      className={`mt-1 text-[11px] leading-snug ${
-                        isActive ? "text-white/75" : "text-[#6e6e6e]"
-                      }`}
-                    >
-                      {preset.caption}
+                    <span className="mt-0.5 font-mono text-[11px] text-[#6e6e6e]">
+                      {preset.range}
                     </span>
                   </button>
                 );
@@ -617,131 +574,172 @@ export function ProtectionCard({
             </div>
           </div>
 
+          {/* 2x2 Parameters Grid */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
-                Rescue starts at (HF)
+              <span className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6e6e6e]">
+                <span>Trigger HF</span>
+                <span className="font-normal normal-case tracking-normal text-[#8a8a8a]">
+                  Rescue starts below
+                </span>
               </span>
-              <input
-                type="number"
-                step="0.01"
-                min="1.01"
-                max="6.50"
-                value={triggerInput}
-                onChange={(e) => setTriggerInput(e.target.value)}
-                className="w-full rounded-none border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-2 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
-              />
-              <span className="block text-[11px] leading-snug text-[#6e6e6e]">
-                Keepers may act when your health factor drops to this. Aave
-                liquidates at 1.00.
-              </span>
+              <div className="relative">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="1.01"
+                  max="6.50"
+                  value={triggerInput}
+                  onChange={(e) => setTriggerInput(e.target.value)}
+                  className="w-full rounded-lg border border-[#dcdcdc] bg-[#fafafa] px-3 py-2 pr-10 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
+                />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[11px] text-[#8a8a8a]">
+                  HF
+                </span>
+              </div>
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
-                Restore to (HF)
+              <span className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6e6e6e]">
+                <span>Target HF</span>
+                <span className="font-normal normal-case tracking-normal text-[#8a8a8a]">
+                  Restores safety to
+                </span>
               </span>
-              <input
-                type="number"
-                step="0.01"
-                min="1.05"
-                max="6.50"
-                value={targetInput}
-                onChange={(e) => setTargetInput(e.target.value)}
-                className="w-full rounded-none border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-2 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
-              />
-              <span className="block text-[11px] leading-snug text-[#6e6e6e]">
-                A rescue must bring you back up to about this level.
-              </span>
+              <div className="relative">
+                <input
+                  type="number"
+                  step="0.01"
+                  min="1.05"
+                  max="6.50"
+                  value={targetInput}
+                  onChange={(e) => setTargetInput(e.target.value)}
+                  className="w-full rounded-lg border border-[#dcdcdc] bg-[#fafafa] px-3 py-2 pr-10 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
+                />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[11px] text-[#8a8a8a]">
+                  HF
+                </span>
+              </div>
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
-                Min keeper bonus (%)
+              <span className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6e6e6e]">
+                <span>Min Bonus</span>
+                <span className="font-normal normal-case tracking-normal text-[#8a8a8a]">
+                  At trigger HF
+                </span>
               </span>
-              <input
-                type="number"
-                step="0.1"
-                min="0"
-                max="10"
-                value={minBonusInput}
-                onChange={(e) => setMinBonusInput(e.target.value)}
-                className="w-full rounded-none border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-2 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
-              />
-              <span className="block text-[11px] leading-snug text-[#6e6e6e]">
-                Paid when a rescue starts right at your trigger.
-              </span>
+              <div className="relative">
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="10"
+                  value={minBonusInput}
+                  onChange={(e) => setMinBonusInput(e.target.value)}
+                  className="w-full rounded-lg border border-[#dcdcdc] bg-[#fafafa] px-3 py-2 pr-8 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
+                />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[11px] text-[#8a8a8a]">
+                  %
+                </span>
+              </div>
             </label>
 
             <label className="block space-y-1">
-              <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#6e6e6e]">
-                Max keeper bonus (%)
+              <span className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6e6e6e]">
+                <span>Max Bonus</span>
+                <span className="font-normal normal-case tracking-normal text-[#8a8a8a]">
+                  vs 5–9% Aave Liq.
+                </span>
               </span>
-              <input
-                type="number"
-                step="0.1"
-                min="0"
-                max="10"
-                value={maxBonusInput}
-                onChange={(e) => setMaxBonusInput(e.target.value)}
-                className="w-full rounded-none border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-2 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
-              />
-              <span className="block text-[11px] leading-snug text-[#6e6e6e]">
-                Paid if your HF falls close to 1.00. Aave&apos;s liquidation
-                penalty is 5%.
-              </span>
+              <div className="relative">
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="10"
+                  value={maxBonusInput}
+                  onChange={(e) => setMaxBonusInput(e.target.value)}
+                  className="w-full rounded-lg border border-[#dcdcdc] bg-[#fafafa] px-3 py-2 pr-8 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
+                />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[11px] text-[#8a8a8a]">
+                  %
+                </span>
+              </div>
             </label>
           </div>
 
+          {/* Limited Collateral Cap Input */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <label
                 htmlFor="limited-approval-input"
-                className="text-xs font-medium text-[#2b2b2b]"
+                className="text-[11px] font-semibold uppercase tracking-[0.04em] text-[#6e6e6e]"
               >
-                Most aWAVAX a single rescue may take
+                Max aWAVAX per rescue &amp; approval cap
               </label>
-              {suggestedApproval && approvalEdited && (
+              {suggestedApproval && approvalEdited ? (
                 <button
                   type="button"
                   onClick={() => setApprovalEdited(false)}
-                  className="text-xs font-medium text-[#e41613] hover:underline"
+                  className="text-[11px] font-medium text-[#e41613] hover:underline"
                 >
-                  Reset to suggested ({suggestedApproval})
+                  Use suggested ({suggestedApproval})
                 </button>
-              )}
+              ) : suggestedApproval ? (
+                <span className="text-[11px] text-[#8a8a8a]">
+                  Suggested +15% buffer
+                  {wavaxPrice !== undefined
+                    ? ` ($${Number(formatUnits(wavaxPrice, 8)).toFixed(2)}/AVAX)`
+                    : ""}
+                </span>
+              ) : null}
             </div>
             <div className="relative">
               <input
                 id="limited-approval-input"
                 type="text"
                 inputMode="decimal"
-                placeholder="e.g. 2.5000"
+                placeholder="e.g. 0.2000"
                 value={effectiveApprovalInput}
                 onChange={(e) => {
                   setApprovalEdited(true);
                   setCustomApprovalInput(e.target.value);
                 }}
-                className="w-full rounded-none border border-[#d5d5d5] bg-[#f7f7f7] px-3 py-2 pr-20 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
+                className="w-full rounded-lg border border-[#dcdcdc] bg-[#fafafa] px-3 py-2 pr-20 font-mono text-sm text-[#2b2b2b] outline-none transition-colors focus:border-[#2b2b2b] focus:bg-white"
               />
               <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 font-mono text-xs text-[#6e6e6e]">
                 aWAVAX
               </span>
             </div>
             <p className="text-[11px] text-[#6e6e6e]">
-              {suggestedApproval
-                ? `Suggested: ${suggestedApproval} aWAVAX (1 full rescue to HF ${targetInput} + 15% buffer${
-                    wavaxPrice !== undefined
-                      ? ` at $${Number(formatUnits(wavaxPrice, 8)).toFixed(2)}/AVAX`
-                      : ""
-                  }).`
-                : "Connect a wallet with an Aave debt position and we'll suggest an amount. Or type your own cap."}
-            </p>
-            <p className="text-[11px] text-[#6e6e6e]">
-              This is also the approval amount. Belay can never move more than
-              this, and you can revoke it to 0 at any time.
+              Strict on-chain cap &amp; approval limit. Never unlimited; revocable
+              anytime.
             </p>
           </div>
+
+          {/* Live Rule Summary Strip */}
+          {!validationError && (
+            <div className="rounded-lg border border-[#e8e8e8] bg-[#f7f7f7] px-3.5 py-2.5 text-xs text-[#444444]">
+              Below HF{" "}
+              <span className="font-mono font-semibold text-[#2b2b2b]">
+                {triggerNum.toFixed(2)}
+              </span>
+              , keepers can repay debt back to HF{" "}
+              <span className="font-mono font-semibold text-[#2b2b2b]">
+                {targetNum.toFixed(2)}
+              </span>{" "}
+              for a{" "}
+              <span className="font-mono font-semibold text-[#2b2b2b]">
+                {minBonusNum.toFixed(1)}%–{maxBonusNum.toFixed(1)}%
+              </span>{" "}
+              bonus (max{" "}
+              <span className="font-mono font-semibold text-[#2b2b2b]">
+                {effectiveApprovalInput || "—"} aWAVAX
+              </span>
+              ).
+            </div>
+          )}
 
           {validationError && (
             <p className="text-xs font-medium text-[#e41613]">
@@ -749,50 +747,51 @@ export function ProtectionCard({
             </p>
           )}
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              type="button"
-              onClick={handleApprove}
-              disabled={!canTransact || Boolean(validationError) || isBusy}
-              className="rounded-none border border-[#2b2b2b] bg-white px-4 py-2 text-xs font-medium text-[#2b2b2b] transition-colors hover:bg-[#f2f2f2] disabled:cursor-not-allowed disabled:border-[#d5d5d5] disabled:bg-[#f2f2f2] disabled:text-[#9a9a9a]"
-            >
-              {!previewing && hasApprovedEnough
-                ? "1. aWAVAX approved ✓"
-                : "1. Approve limited aWAVAX"}
-            </button>
+          {/* Guided 2-Step Action Footer */}
+          <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleApprove}
+                disabled={!canTransact || Boolean(validationError) || isBusy}
+                className={`rounded-lg border px-4 py-2 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                  !previewing && hasApprovedEnough
+                    ? "border-emerald-300 bg-emerald-50 text-emerald-800"
+                    : "border-[#2b2b2b] bg-white text-[#2b2b2b] hover:bg-[#f4f4f5]"
+                }`}
+              >
+                {!previewing && hasApprovedEnough
+                  ? "✓ 1. aWAVAX Approved"
+                  : "1. Approve aWAVAX"}
+              </button>
 
-            <button
-              type="button"
-              onClick={handleRegister}
-              disabled={!canTransact || Boolean(validationError) || isBusy}
-              className="rounded-none bg-[#2b2b2b] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:text-[#8a8a8a]"
-            >
-              2. Enable protection
-            </button>
+              <button
+                type="button"
+                onClick={handleRegister}
+                disabled={!canTransact || Boolean(validationError) || isBusy}
+                className="rounded-lg bg-[#2b2b2b] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:text-[#8a8a8a]"
+              >
+                {currentRule?.active
+                  ? "2. Update Rule"
+                  : "2. Enable Protection"}
+              </button>
+            </div>
 
             {(currentRule?.active || (currentAllowance ?? 0n) > 0n) && (
               <button
                 type="button"
                 onClick={handleDisableAndRevoke}
                 disabled={!canTransact || isBusy}
-                className="rounded-none border border-[#e41613]/40 bg-[#e41613]/5 px-4 py-2 text-xs font-medium text-[#e41613] transition-colors hover:bg-[#e41613]/10 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg px-3 py-2 text-xs font-medium text-[#e41613] transition-colors hover:bg-[#e41613]/10 disabled:cursor-not-allowed disabled:opacity-45"
               >
-                Disable + revoke approval
+                Disable &amp; Revoke
               </button>
             )}
           </div>
 
-          {previewing && (
+          {!isConnected && !previewing && (
             <p className="text-xs text-[#6e6e6e]">
-              Read-only preview. These are the demo borrower&apos;s settings,
-              read live from the contract.
-            </p>
-          )}
-
-          {!isConnected && (
-            <p className="text-xs text-[#6e6e6e]">
-              Connect a wallet (top right) to save this rule on Fuji. The two
-              buttons send two transactions: a limited approval, then the rule.
+              Connect a wallet (top right) to approve and save this rule on Fuji.
             </p>
           )}
           {isWrongChain && (
