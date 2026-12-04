@@ -188,6 +188,11 @@ contract FlashRescue is IFlashLoanSimpleReceiver, ReentrancyGuard {
             return (false, borrow, collOut, 0, 0, 0);
         }
 
+        // Verify Aave reserves are active, unpaused, flash-loan enabled, and have sufficient liquidity
+        if (!_reserveReady(r.debt, borrow, true) || !_reserveReady(r.collateral, collOut, false)) {
+            return (false, borrow, collOut, 0, 0, 0);
+        }
+
         uint256 premBps = POOL.FLASHLOAN_PREMIUM_TOTAL();
         premium = Math.mulDiv(borrow, premBps, BPS, Math.Rounding.Ceil);
 
@@ -201,5 +206,17 @@ contract FlashRescue is IFlashLoanSimpleReceiver, ReentrancyGuard {
         } catch {
             return (false, borrow, collOut, 0, premium, 0);
         }
+    }
+
+    function _reserveReady(address asset, uint256 needed, bool requireFlashLoan) internal view returns (bool) {
+        IPool.ReserveData memory data = POOL.getReserveData(asset);
+        uint256 cfg = data.configuration.data;
+        bool isActive = ((cfg >> 56) & 1) == 1;
+        bool isFrozen = ((cfg >> 57) & 1) == 1;
+        bool isPaused = ((cfg >> 60) & 1) == 1;
+        bool flashEnabled = ((cfg >> 63) & 1) == 1;
+        if (!isActive || isPaused) return false;
+        if (requireFlashLoan && (isFrozen || !flashEnabled)) return false;
+        return data.aTokenAddress != address(0) && IERC20(asset).balanceOf(data.aTokenAddress) >= needed;
     }
 }
