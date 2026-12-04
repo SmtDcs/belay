@@ -4,12 +4,12 @@ export function HeroSection() {
   return (
     <section className="relative z-10 flex min-h-[100dvh] flex-col justify-between px-5 pt-28 pb-10 sm:px-10 sm:pt-36 sm:pb-14">
       <div className="my-auto w-full max-w-[1320px] self-center py-8 sm:py-12">
-        <h1 className="text-[clamp(3.75rem,11vw,10.5rem)] font-medium leading-[0.82] tracking-[-0.045em] text-[#2b2b2b]">
+        <h1 className="pl-[4vw] text-[clamp(4rem,11vw,10.5rem)] font-medium leading-[0.78] tracking-[-0.045em] text-[#2b2b2b] sm:pl-[7vw]">
           <span className="belay-hero-line belay-hero-line-1 block">Stay</span>
-          <span className="belay-hero-line belay-hero-line-2 block pl-[12vw] sm:pl-[16vw]">
+          <span className="belay-hero-line belay-hero-line-2 block pl-[5vw] sm:pl-[4.5vw]">
             above
           </span>
-          <span className="belay-hero-line belay-hero-line-3 block pl-[22vw] sm:pl-[34vw]">
+          <span className="belay-hero-line belay-hero-line-3 block pl-[10vw] sm:pl-[9vw]">
             one
           </span>
         </h1>

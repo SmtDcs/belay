@@ -367,8 +367,8 @@ export function PinnedShowcase() {
     );
   };
 
-  const blockTilt = -10 + p * 22;
-  const blockShiftX = -14 + p * 28;
+  const peakShiftY = 18 - p * 34;
+  const peakShiftX = -16 + p * 32;
 
   return (
     <section
@@ -411,34 +411,34 @@ export function PinnedShowcase() {
           </p>
         </div>
 
-        {/* Center split stage: Crimson planes + giant staggered title (left) and legible TelemetryCard (right) */}
+        {/* Center split stage: Monumental crimson peak-chevrons + staggered title (left) and TelemetryCard (right) */}
         <div className="relative mx-auto my-auto grid w-full max-w-[1240px] grid-cols-1 items-center gap-6 py-2 lg:grid-cols-12 lg:gap-10">
-          <div className="relative flex items-center justify-center py-4 lg:col-span-7 lg:py-8">
-            {/* Crimson architectural planes behind display title */}
+          <div className="relative flex items-center justify-center py-6 lg:col-span-7 lg:py-10">
+            {/* Monumental architectural peak-chevrons anchored behind display title */}
             <svg
-              viewBox="0 0 420 260"
+              viewBox="0 0 560 320"
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 mx-auto h-full max-h-[240px] w-full max-w-[420px] select-none sm:max-h-[300px]"
+              className="pointer-events-none absolute inset-0 mx-auto h-full max-h-[260px] w-full max-w-[540px] select-none sm:max-h-[340px]"
             >
               <g
-                transform={`translate(${210 + blockShiftX}, 130) rotate(${blockTilt})`}
+                transform={`translate(${peakShiftX}, ${peakShiftY})`}
                 style={{
-                  transition: "transform 420ms cubic-bezier(0.16, 1, 0.3, 1)",
+                  transition: "transform 480ms cubic-bezier(0.16, 1, 0.3, 1)",
                 }}
               >
-                <rect x="-132" y="-92" width="112" height="178" fill="#e41613" />
-                <rect
-                  x="16"
-                  y="-62"
-                  width="104"
-                  height="144"
+                <polygon
+                  points="40,148 250,24 460,148 460,218 250,94 40,218"
                   fill="#e41613"
-                  fillOpacity="0.9"
+                />
+                <polygon
+                  points="110,244 315,122 520,244 520,312 315,190 110,312"
+                  fill="#e41613"
+                  fillOpacity="0.92"
                 />
               </g>
             </svg>
 
-            <p className="relative z-10 w-full select-none mix-blend-multiply text-[clamp(3rem,7.2vw,6.75rem)] font-medium leading-[0.84] tracking-[-0.045em] text-[#2b2b2b]">
+            <p className="relative z-10 w-full select-none mix-blend-multiply text-[clamp(3.1rem,7.5vw,7rem)] font-medium leading-[0.82] tracking-[-0.045em] text-[#2b2b2b]">
               <span className="block">{chapter.line1}</span>
               <span className="block pl-[18vw] lg:pl-[9vw]">
                 {chapter.line2}

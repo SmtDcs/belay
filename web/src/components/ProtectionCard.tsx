@@ -642,7 +642,7 @@ export function ProtectionCard({
             </p>
           </div>
 
-          {validationError && (
+          {(isConnected || approvalEdited) && validationError && (
             <p className="text-xs font-medium text-[#e41613]">
               {validationError}
             </p>
