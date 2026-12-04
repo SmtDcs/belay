@@ -8,6 +8,7 @@
     "keeper:flash": "node src/flash-keeper.mjs",
     "keeper:flash:watch": "node src/flash-keeper.mjs --watch",
     "pool:setup": "node src/setup-lfj-pool.mjs",
+    "demo:flash": "node src/run-flash-demo.mjs",
     "demo:borrower": "node src/demo-borrower.mjs",
     "fund": "node src/fund.mjs",
     "deploy:fuji": "node src/deploy.mjs",

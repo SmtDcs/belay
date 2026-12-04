@@ -1,0 +1,84 @@
+{
+  "network": "fuji",
+  "timestamp": "2026-12-04T15:23:07.812Z",
+  "flashRescue": "0xa1f0cdf04082ba9d7b7cc6767bb24208604b97ac",
+  "lbFactory": "0xb43120c4745967fa9b93E79C149E66B0f2D6Fe0c",
+  "lbRouter": "0x18556DA13313f3532c54711497A8FedAC273220E",
+  "lbPair": "0x758eEBa79e2a8E8dbb5eB24EF62F214F98aEd8af",
+  "binStep": 25,
+  "borrower": "0x68F94ac1E6c3a7e5D7CeE04B959b97bdb636859A",
+  "keeper": "0xD8fe5648978f45D4960c93EF19863d9F81BbCBA2",
+  "keeperUsdcBefore": "0",
+  "keeperUsdcAfter": "0.002885",
+  "borrowedUsdc": "0.390965",
+  "bonusBps": 133,
+  "hfBefore": "1.0886",
+  "hfAfter": "1.4474",
+  "flashRescueTx": "0x0885d07fd2680e216cc14a4cda03504d0d59b4d859abc42af130900284868e35",
+  "transactions": [
+    {
+      "what": "Keeper withdraws idle aWAVAX from Aave",
+      "txHash": "0xb9d14316264d9a120df48ceeaae265dc0fa9ce77c8645cdf39a15bf6399135ec"
+    },
+    {
+      "what": "Keeper transfers WAVAX to Deployer LP",
+      "txHash": "0xe034e7f3894dfc792d3801dd40542abfed8b09780e8b9080898f2b1a23a289e7"
+    },
+    {
+      "what": "Keeper transfers USDC to Deployer LP",
+      "txHash": "0xba9e86b3d74305f0f7ddc022da5c880a39963837812a6e9d9767a025c8f24f28"
+    },
+    {
+      "what": "Keeper transfers excess AVAX to Deployer",
+      "txHash": "0x0a584b0bd8898d036e5c1fe8b1bb84fa25470320a6b8273e8a2ffb410df44f7b"
+    },
+    {
+      "what": "Borrower sends idle USDC to Deployer LP",
+      "txHash": "0x8daaafff2059807da1b85d5668cd69531d5af39f67fb0fb664df2dfac11e5fb3"
+    },
+    {
+      "what": "Deployer wraps AVAX -> WAVAX",
+      "txHash": "0x1207c7074a4649fc3449ae82cf7cd3d3f8216f34f8ff5ed1a24cbe245f2583ed"
+    },
+    {
+      "what": "Deployer approves WAVAX to Aave",
+      "txHash": "0xd554eca57c3f14dd1ac76ec8cc72ce81af8e6c3de1c51f747f58e06579771d42"
+    },
+    {
+      "what": "Deployer supplies WAVAX to Aave for LP",
+      "txHash": "0xdeea851574f1dcfff9f8ec1555ff3a604d6dd644e361f7faa5ff43349f46385f"
+    },
+    {
+      "what": "Deployer borrows Circle USDC for LFJ LP",
+      "txHash": "0x54b9c659d77881db0c7c91a4b50af75b7adaaed08bb7bc7bbf5ac6a7621578de"
+    },
+    {
+      "what": "Create LFJ V2.2 pair (binStep=25)",
+      "txHash": "0x15432cebc8ca18df49de1e8ed128740c57295d8259b1a2059b98cc628c648edc"
+    },
+    {
+      "what": "Approve Circle USDC to LFJ LBRouter",
+      "txHash": "0x4090b06bd67b5c0de760073719682715ab705d298c511e546a0e84059b0b12d2"
+    },
+    {
+      "what": "Approve WAVAX to LFJ LBRouter",
+      "txHash": "0xef43bdd02b3adf1d97c2be8a90bca577f42498932de6b2b51d2e93ae0804adcc"
+    },
+    {
+      "what": "Seed LFJ V2.2 USDC/WAVAX Liquidity Book",
+      "txHash": "0xa9753e05763ccbbed6fcb40d8bf89ebaa502f49338460a8642eaa39667818cd2"
+    },
+    {
+      "what": "Borrower draws USDC to ~79% LTV (HF ~1.09)",
+      "txHash": "0x397fc62909bdcfc818dda499d10de078450558b4f5bc13f0da52a7b78ef23bdf"
+    },
+    {
+      "what": "Borrower refreshes limited aWAVAX approval",
+      "txHash": "0xd9b2c981eea6a9f464458d5a0d669bdaaf9958233b4ec51cfcfe408ecf0b9acd"
+    },
+    {
+      "what": "Zero-capital FlashRescue via Aave + LFJ V2.2",
+      "txHash": "0x0885d07fd2680e216cc14a4cda03504d0d59b4d859abc42af130900284868e35"
+    }
+  ]
+}
