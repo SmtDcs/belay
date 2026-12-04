@@ -74,9 +74,9 @@ N/A: we run on C-Chain, directly next to the Aave V3 market and LFJ V2.2 Liquidi
 
 ## 4. Built at the event
 
-- **First commit of the project:** 4 Dec 2026, shortly after 01:00 Istanbul (UTC+3), commit `2b96c5a`; everything in this repo after the three template commits was written after kickoff.
+- **First commit of the project:** 4 Dec 2026, shortly after 01:00 Istanbul (UTC+3), commit `8b7aa35`; everything in this repo after the three template commits was written after kickoff.
 - **Open-source libraries / starter kits:** [OpenZeppelin Contracts 5.1](https://github.com/OpenZeppelin/openzeppelin-contracts), [forge-std](https://github.com/foundry-rs/forge-std) (`forge init`), [create-next-app](https://nextjs.org/docs/app/api-reference/cli/create-next-app), [wagmi](https://wagmi.sh), [viem](https://viem.sh), [TanStack Query](https://tanstack.com/query).
-- **How you used AI:** Claude Code (Claude Opus 5.5) designed `Belay`, co-designed `FlashRescue`, wrote `Belay.sol`, the initial deploy/keeper scripts and baseline docs, and ran the initial Fuji deploy. Claude Sonnet 5.5 (High) conducted an AI-assisted security review of `FlashRescue.sol` (`VERDICT: PASS`, 0 High/Medium). Gemini 4 Neon (XHigh/High) performed two AI-assisted security reviews of `Belay.sol` (fixed in `aa1f880`), co-designed and implemented `FlashRescue.sol`, its Foundry test suite, LFJ V2.2 pool/flash-keeper scripts, frontend `Flash Rescue ($0)` integration, and ran the live zero-capital Fuji demo. Gemini 4 Hydrogen generated the initial Next.js frontend and landing motion architecture. DeepSeek V4.1 Flash drafted the initial `Belay` Foundry tests. Grok was used earlier for ecosystem research. The Avalanche MCP server is configured for docs and RPC lookups.
+- **How you used AI:** Claude Code (Claude Opus 5.5) designed `Belay`, co-designed `FlashRescue`, wrote `Belay.sol`, the initial deploy/keeper scripts and baseline docs, and ran the initial Fuji deploy. Claude Sonnet 5.5 (High) conducted an AI-assisted security review of `FlashRescue.sol` (`VERDICT: PASS`, 0 High/Medium). Gemini 4 Neon (XHigh/High) performed two AI-assisted security reviews of `Belay.sol` (fixed in `b2e3e37`), co-designed and implemented `FlashRescue.sol`, its Foundry test suite, LFJ V2.2 pool/flash-keeper scripts, frontend `Flash Rescue ($0)` integration, and ran the live zero-capital Fuji demo. Gemini 4 Hydrogen generated the initial Next.js frontend and landing motion architecture. DeepSeek V4.1 Flash drafted the initial `Belay` Foundry tests. Grok was used earlier for ecosystem research. The Avalanche MCP server is configured for docs and RPC lookups.
 
 ---
 
@@ -176,8 +176,8 @@ All tests run on a fork of Avalanche Fuji (`forge test`): **28 Fuji fork tests**
 **Static analysis & AI-assisted security reviews:**
 - `slither src/Belay.sol --exclude-dependencies`: 0 High / 0 Medium; 4 benign informational findings (`arbitrary-send-erc20` on explicit user `aToken` approval, `reentrancy-balance`, two `unused-return` notes), none exploitable.
 - `slither src/FlashRescue.sol --exclude-dependencies`: 0 High / 0 Medium findings (only benign informational notes on zero-checks, transient telemetry slots, and strict `collBal == 0`).
-- Two AI-assisted security reviews by Gemini 4 Neon on `Belay.sol`: 2 high and 3 medium findings identified and fixed in `aa1f880`.
-- AI-assisted security review by Claude Sonnet 5.5 (High) on `FlashRescue.sol`: **`VERDICT: PASS`** (0 High/Critical/Medium; 5 LOW — reserve configuration and liquidity checks added to `previewFlashRescue` in `e773399`).
+- Two AI-assisted security reviews by Gemini 4 Neon on `Belay.sol`: 2 high and 3 medium findings identified and fixed in `b2e3e37`.
+- AI-assisted security review by Claude Sonnet 5.5 (High) on `FlashRescue.sol`: **`VERDICT: PASS`** (0 High/Critical/Medium; 5 LOW — reserve configuration and liquidity checks added to `previewFlashRescue` in `74fe4d5`).
 
 ## 9. Tech stack
 
