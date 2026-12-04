@@ -21,6 +21,7 @@ interface Chapter {
   linkHref: string;
   external: boolean;
   specs: readonly ChapterSpec[];
+  range: readonly [number, number];
   jumpP: number;
 }
 
@@ -41,7 +42,8 @@ const CHAPTERS: readonly Chapter[] = [
       { key: "Trigger HF", value: "1.20" },
       { key: "Target HF", value: "1.45" },
     ],
-    jumpP: 0.08,
+    range: [0, 0.25],
+    jumpP: 0.09,
   },
   {
     id: "drop",
@@ -59,7 +61,8 @@ const CHAPTERS: readonly Chapter[] = [
       { key: "Aave liquidation", value: "HF < 1.00" },
       { key: "Liquidation penalty", value: "5.00%" },
     ],
-    jumpP: 0.34,
+    range: [0.25, 0.5],
+    jumpP: 0.37,
   },
   {
     id: "auction",
@@ -77,6 +80,7 @@ const CHAPTERS: readonly Chapter[] = [
       { key: "Custody", value: "Zero (atomic tx)" },
       { key: "Overshoot guard", value: "Target + 1%" },
     ],
+    range: [0.5, 0.75],
     jumpP: 0.62,
   },
   {
@@ -95,7 +99,8 @@ const CHAPTERS: readonly Chapter[] = [
       { key: "Health factor", value: "1.1026 → 1.4474" },
       { key: "Tx hash", value: "0x0e79…7af2" },
     ],
-    jumpP: 0.92,
+    range: [0.75, 1.0],
+    jumpP: 0.91,
   },
 ];
 
@@ -103,197 +108,187 @@ function clamp01(v: number): number {
   return Math.min(1, Math.max(0, v));
 }
 
-function chapterIndexFromP(p: number): number {
-  if (p < 0.25) return 0;
-  if (p < 0.5) return 1;
-  if (p < 0.75) return 2;
-  return 3;
+function lerp(a: number, b: number, t: number): number {
+  return a + (b - a) * t;
 }
 
-function TelemetryCard({ activeIdx }: { activeIdx: number }) {
-  const needleRatio =
-    activeIdx === 0 ? 0.74 : activeIdx === 1 ? 0.34 : activeIdx === 2 ? 0.5 : 0.78;
-  const needleX = 28 + needleRatio * 344;
-  const curveFill =
-    activeIdx === 0 ? 0.15 : activeIdx === 1 ? 0.45 : activeIdx === 2 ? 0.78 : 1;
+function smoothstep(e0: number, e1: number, x: number): number {
+  const t = clamp01((x - e0) / Math.max(1e-5, e1 - e0));
+  return t * t * (3 - 2 * t);
+}
+
+const FADE_MARGIN = 0.055;
+
+function getChapterMotion(
+  p: number,
+  index: number,
+): { weight: number; drift: number } {
+  const [start, end] = CHAPTERS[index].range;
+  const center = (start + end) * 0.5;
+  const halfSpan = (end - start) * 0.5 + FADE_MARGIN;
+  const drift = Math.max(-1, Math.min(1, (p - center) / halfSpan));
+
+  let enter = 1;
+  if (index > 0) {
+    enter = smoothstep(start - FADE_MARGIN, start + FADE_MARGIN, p);
+  }
+  let exit = 1;
+  if (index < CHAPTERS.length - 1) {
+    exit = 1 - smoothstep(end - FADE_MARGIN, end + FADE_MARGIN, p);
+  }
+
+  return {
+    weight: clamp01(Math.min(enter, exit)),
+    drift,
+  };
+}
+
+function ContinuousTelemetry({ p }: { p: number }) {
+  // Smooth continuous interpolation across 0 -> 1 without discrete snaps
+  const dropPhase = smoothstep(0.18, 0.42, p);
+  const rescuePhase = smoothstep(0.62, 0.88, p);
+  const hf = 1.45 - 0.35 * dropPhase + 0.3474 * rescuePhase;
+  const needleRatio = clamp01((hf - 0.9) / (1.6 - 0.9));
+  const needleX = 24 + needleRatio * 352;
+
+  const auctionRamp = smoothstep(0.32, 0.72, p) * (1 - 0.15 * rescuePhase);
+  const collHeight = lerp(42, 34, dropPhase * (1 - 0.3 * rescuePhase));
+  const debtHeight = lerp(34, 18, rescuePhase);
+  const proofOpacity = smoothstep(0.7, 0.82, p);
 
   return (
     <svg
-      viewBox="0 0 400 264"
+      viewBox="0 0 420 116"
       aria-hidden="true"
-      className="h-auto max-h-[34dvh] w-full max-w-[440px] select-none sm:max-h-[40dvh]"
+      className="h-auto w-full max-w-[380px] select-none mix-blend-multiply sm:max-w-[430px]"
     >
-      <rect
-        x="1"
-        y="1"
-        width="398"
-        height="262"
-        fill="#f2f2f2"
-        stroke="#2b2b2b"
-        strokeWidth="1.2"
-      />
-
-      <line x1="1" y1="68" x2="399" y2="68" stroke="#d5d5d5" strokeWidth="1" />
-      <line x1="1" y1="210" x2="399" y2="210" stroke="#d5d5d5" strokeWidth="1" />
-      <line x1="200" y1="68" x2="200" y2="210" stroke="#d5d5d5" strokeWidth="1" />
-
-      {/* Health Factor Track */}
+      {/* Health Factor Elevation Line */}
       <text
         x="24"
-        y="27"
-        fill="#6e6e6e"
-        fontSize="10"
+        y="16"
+        fill="#555555"
+        fontSize="9.5"
         fontWeight="600"
         fontFamily="var(--font-mono), monospace"
         letterSpacing="0.08em"
       >
-        HEALTH FACTOR
+        LIVE HF TRACE
       </text>
       <text
         x="376"
-        y="27"
+        y="16"
         textAnchor="end"
         fill="#2b2b2b"
         fontSize="11"
         fontWeight="600"
         fontFamily="var(--font-mono), monospace"
       >
-        {activeIdx === 0
-          ? "1.45 SAFE"
-          : activeIdx === 1
-            ? "1.10 AT RISK"
-            : activeIdx === 2
-              ? "1.10 → QUOTED"
-              : "1.4474 RESCUED"}
+        {hf.toFixed(4)}
       </text>
 
       <line
-        x1="28"
-        y1="47"
-        x2="372"
-        y2="47"
+        x1="24"
+        y1="30"
+        x2="376"
+        y2="30"
         stroke="#2b2b2b"
         strokeOpacity="0.22"
-        strokeWidth="2"
+        strokeWidth="1.5"
       />
-      <line x1="28" y1="47" x2="114" y2="47" stroke="#e41613" strokeWidth="3" />
-      <line x1="198" y1="39" x2="198" y2="55" stroke="#2b2b2b" strokeWidth="1.2" />
+      <line x1="24" y1="30" x2="74" y2="30" stroke="#e41613" strokeWidth="2.5" />
+      {/* 1.20 Trigger Tick */}
+      <line x1="175" y1="24" x2="175" y2="36" stroke="#2b2b2b" strokeWidth="1" />
       <circle
         cx={needleX}
-        cy="47"
-        r="5.5"
-        fill={activeIdx === 1 || activeIdx === 2 ? "#e41613" : "#2b2b2b"}
-        style={{ transition: "cx 500ms cubic-bezier(0.16, 1, 0.3, 1)" }}
+        cy="30"
+        r="4.5"
+        fill={hf < 1.2 ? "#e41613" : "#2b2b2b"}
       />
 
-      {/* Left cell: Bonus Curve */}
+      {/* Left: Reverse-Dutch Bonus Slope */}
       <text
-        x="20"
-        y="90"
-        fill="#6e6e6e"
-        fontSize="9.5"
+        x="24"
+        y="56"
+        fill="#555555"
+        fontSize="8.5"
         fontWeight="600"
         fontFamily="var(--font-mono), monospace"
         letterSpacing="0.06em"
       >
-        BONUS (0.5% → 2.0%)
+        AUCTION CURVE
       </text>
       <polyline
         fill="none"
         stroke="#2b2b2b"
-        strokeWidth="1.5"
-        points="22,184 86,168 142,132 176,112"
+        strokeOpacity="0.35"
+        strokeWidth="1.2"
+        points="24,102 82,92 138,68"
       />
       <line
-        x1="22"
-        y1="184"
-        x2={22 + 154 * curveFill}
-        y2={184 - 72 * curveFill}
+        x1="24"
+        y1="102"
+        x2={24 + 114 * auctionRamp}
+        y2={102 - 34 * auctionRamp}
         stroke="#e41613"
-        strokeWidth="2.5"
-        style={{ transition: "all 450ms cubic-bezier(0.16, 1, 0.3, 1)" }}
+        strokeWidth="2"
       />
       <circle
-        cx={22 + 154 * curveFill}
-        cy={184 - 72 * curveFill}
-        r="4"
+        cx={24 + 114 * auctionRamp}
+        cy={102 - 34 * auctionRamp}
+        r="3"
         fill="#e41613"
       />
 
-      {/* Right cell: Collateral vs Debt blocks */}
+      {/* Mid: Collateral / Debt Ratio Bars */}
       <text
-        x="220"
-        y="90"
-        fill="#6e6e6e"
-        fontSize="9.5"
+        x="182"
+        y="56"
+        fill="#555555"
+        fontSize="8.5"
         fontWeight="600"
         fontFamily="var(--font-mono), monospace"
         letterSpacing="0.06em"
       >
-        POSITION STATE
+        COLLATERAL / DEBT
       </text>
       <rect
-        x="244"
-        y={activeIdx === 1 ? "122" : "108"}
-        width="40"
-        height={activeIdx === 1 ? "62" : "76"}
+        x="182"
+        y={102 - collHeight}
+        width="26"
+        height={collHeight}
         fill="#2b2b2b"
-        style={{ transition: "all 450ms cubic-bezier(0.16, 1, 0.3, 1)" }}
       />
       <rect
-        x="310"
-        y={activeIdx === 3 ? "148" : "128"}
-        width="40"
-        height={activeIdx === 3 ? "36" : "56"}
-        fill={activeIdx === 1 || activeIdx === 2 ? "#e41613" : "#6e6e6e"}
-        style={{ transition: "all 450ms cubic-bezier(0.16, 1, 0.3, 1)" }}
+        x="216"
+        y={102 - debtHeight}
+        width="26"
+        height={debtHeight}
+        fill={hf < 1.2 ? "#e41613" : "#6e6e6e"}
       />
-      <text
-        x="264"
-        y="198"
-        textAnchor="middle"
-        fill="#2b2b2b"
-        fontSize="9"
-        fontFamily="var(--font-mono), monospace"
-      >
-        aWAVAX
-      </text>
-      <text
-        x="330"
-        y="198"
-        textAnchor="middle"
-        fill="#2b2b2b"
-        fontSize="9"
-        fontFamily="var(--font-mono), monospace"
-      >
-        USDC
-      </text>
 
-      {/* Bottom ledger strip */}
-      <text
-        x="20"
-        y="240"
-        fill="#2b2b2b"
-        fontSize="11"
-        fontWeight="500"
-        fontFamily="var(--font-mono), monospace"
-      >
-        {activeIdx === 0 && "CAP 0.15 aWAVAX · RULE ACTIVE"}
-        {activeIdx === 1 && "HF 1.1026 < 1.20 TRIGGER"}
-        {activeIdx === 2 && "QUOTE: REPAY 0.7376 USDC · +1.23%"}
-        {activeIdx === 3 && "RESCUED ON FUJI · 1.1026 → 1.4474"}
-      </text>
-      <text
-        x="380"
-        y="240"
-        textAnchor="end"
-        fill="#e41613"
-        fontSize="11"
-        fontWeight="600"
-        fontFamily="var(--font-mono), monospace"
-      >
-        {activeIdx === 3 ? "3.77% SAVED" : "AAVE V3"}
-      </text>
+      {/* Right: Fuji Proof Watermark fading in cleanly on Ch 4 */}
+      <g opacity={proofOpacity}>
+        <text
+          x="278"
+          y="74"
+          fill="#2b2b2b"
+          fontSize="10"
+          fontWeight="600"
+          fontFamily="var(--font-mono), monospace"
+        >
+          0.7376 USDC
+        </text>
+        <text
+          x="278"
+          y="90"
+          fill="#e41613"
+          fontSize="10"
+          fontWeight="600"
+          fontFamily="var(--font-mono), monospace"
+        >
+          +1.23% · SAVED 3.77%
+        </text>
+      </g>
     </svg>
   );
 }
@@ -321,8 +316,8 @@ export function PinnedShowcase() {
 
     const tick = () => {
       const diff = targetPRef.current - currentPRef.current;
-      if (Math.abs(diff) > 0.0005) {
-        currentPRef.current += diff * 0.16;
+      if (Math.abs(diff) > 0.0004) {
+        currentPRef.current += diff * 0.12;
         setP(currentPRef.current);
         rafId = window.requestAnimationFrame(tick);
       } else {
@@ -353,9 +348,6 @@ export function PinnedShowcase() {
     };
   }, []);
 
-  const activeIdx = chapterIndexFromP(p);
-  const chapter = CHAPTERS[activeIdx];
-
   const jumpToChapter = (jumpP: number) => {
     const el = sectionRef.current;
     if (!el) return;
@@ -367,17 +359,44 @@ export function PinnedShowcase() {
     );
   };
 
-  const peakShiftY = 18 - p * 34;
-  const peakShiftX = -16 + p * 32;
+  // Determine dominant chapter for nav highlight & counter
+  const motions = CHAPTERS.map((_, idx) => getChapterMotion(p, idx));
+  let activeIdx = 0;
+  for (let i = 1; i < motions.length; i++) {
+    if (motions[i].weight > motions[activeIdx].weight) activeIdx = i;
+  }
+
+  // Smooth continuous translation for the monumental right-edge crimson peak monoliths
+  const monoY = lerp(36, -54, p);
+  const apexRise = lerp(0, -32, Math.sin(p * Math.PI));
 
   return (
     <section
       id="walkthrough"
       ref={sectionRef}
-      className="relative z-10 h-[380vh] bg-[#d5d5d5] text-[#2b2b2b] motion-reduce:h-auto"
+      className="relative z-10 h-[460vh] bg-[#d5d5d5] text-[#2b2b2b] motion-reduce:h-auto"
     >
       {/* Interactive pinned stone-grey stage */}
       <div className="sticky top-0 flex h-[100dvh] w-full flex-col justify-between overflow-hidden px-5 py-6 sm:px-12 sm:py-10 motion-reduce:hidden">
+        {/* Monumental full-bleed right-edge crimson architectural monoliths */}
+        <svg
+          viewBox="0 0 700 900"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 top-0 z-0 h-full w-[54vw] select-none sm:w-[46vw]"
+        >
+          {/* Upper architectural crimson peak-gable monolith */}
+          <polygon
+            points={`0,${290 + monoY} 340,${115 + monoY + apexRise} 700,${290 + monoY} 700,${455 + monoY} 0,${455 + monoY}`}
+            fill="#e41613"
+          />
+          {/* Lower architectural crimson peak-gable monolith anchored through bottom-right specs */}
+          <polygon
+            points={`0,${525 + monoY * 0.55} 340,${350 + monoY * 0.55 + apexRise} 700,${525 + monoY * 0.55} 700,900 0,900`}
+            fill="#e41613"
+          />
+        </svg>
+
         {/* Top bar: chapter nav + non-wrapping counter */}
         <div className="relative z-20 flex items-start justify-between gap-4">
           <nav
@@ -406,89 +425,119 @@ export function PinnedShowcase() {
             })}
           </nav>
 
-          <p className="shrink-0 whitespace-nowrap font-mono text-xs tracking-wider text-[#2b2b2b]/75">
+          <p className="shrink-0 whitespace-nowrap font-mono text-xs tracking-wider text-[#2b2b2b]/80">
             0{activeIdx + 1} / 0{CHAPTERS.length}
           </p>
         </div>
 
-        {/* Center split stage: Monumental crimson peak-chevrons + staggered title (left) and TelemetryCard (right) */}
-        <div className="relative mx-auto my-auto grid w-full max-w-[1240px] grid-cols-1 items-center gap-6 py-2 lg:grid-cols-12 lg:gap-10">
-          <div className="relative flex items-center justify-center py-6 lg:col-span-7 lg:py-10">
-            {/* Monumental architectural peak-chevrons anchored behind display title */}
-            <svg
-              viewBox="0 0 560 320"
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 mx-auto h-full max-h-[260px] w-full max-w-[540px] select-none sm:max-h-[340px]"
-            >
-              <g
-                transform={`translate(${peakShiftX}, ${peakShiftY})`}
-                style={{
-                  transition: "transform 480ms cubic-bezier(0.16, 1, 0.3, 1)",
-                }}
-              >
-                <polygon
-                  points="40,148 250,24 460,148 460,218 250,94 40,218"
-                  fill="#e41613"
-                />
-                <polygon
-                  points="110,244 315,122 520,244 520,312 315,190 110,312"
-                  fill="#e41613"
-                  fillOpacity="0.92"
-                />
-              </g>
-            </svg>
-
-            <p className="relative z-10 w-full select-none mix-blend-multiply text-[clamp(3.1rem,7.5vw,7rem)] font-medium leading-[0.82] tracking-[-0.045em] text-[#2b2b2b]">
-              <span className="block">{chapter.line1}</span>
-              <span className="block pl-[18vw] lg:pl-[9vw]">
-                {chapter.line2}
-              </span>
-            </p>
+        {/* Center stage: Frameless telemetry strip above + giant crossfading mix-blend-multiply display titles */}
+        <div className="relative z-10 my-auto flex w-full flex-col justify-center gap-6 sm:gap-8">
+          <div className="w-full">
+            <ContinuousTelemetry p={p} />
           </div>
 
-          <div className="relative z-10 flex justify-center lg:col-span-5 lg:justify-end">
-            <TelemetryCard activeIdx={activeIdx} />
+          <div className="relative h-[160px] w-full sm:h-[270px]">
+            {CHAPTERS.map((ch, idx) => {
+              const { weight, drift } = motions[idx];
+              const isVisible = weight > 0.01;
+              return (
+                <div
+                  key={ch.id}
+                  aria-hidden={idx !== activeIdx}
+                  style={{
+                    opacity: weight,
+                    transform: `translate3d(0, ${drift * -42}px, 0)`,
+                    visibility: isVisible ? "visible" : "hidden",
+                  }}
+                  className="pointer-events-none absolute inset-0 flex items-center mix-blend-multiply"
+                >
+                  <p className="w-full max-w-[1160px] select-none text-[clamp(3.3rem,10vw,9.4rem)] font-medium leading-[0.80] tracking-[-0.045em] text-[#2b2b2b]">
+                    <span className="block">{ch.line1}</span>
+                    <span className="block pl-[18vw] sm:pl-[26vw]">
+                      {ch.line2}
+                    </span>
+                  </p>
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* Bottom bar: description + link (left) and vertical specs (right) */}
-        <div className="relative z-20 flex flex-col justify-between gap-4 sm:flex-row sm:items-end sm:gap-6">
-          <div className="max-w-sm space-y-2.5">
-            <p className="text-[13.5px] font-medium leading-[1.35] tracking-[-0.01em] text-[#2b2b2b] sm:text-[14px]">
-              {chapter.description}
-            </p>
-            {chapter.external ? (
-              <a
-                href={chapter.linkHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="belay-link text-[12px]"
-              >
-                {chapter.linkLabel}
-              </a>
-            ) : chapter.linkHref.startsWith("#") ? (
-              <a href={chapter.linkHref} className="belay-link text-[12px]">
-                {chapter.linkLabel}
-              </a>
-            ) : (
-              <Link href={chapter.linkHref} className="belay-link text-[12px]">
-                {chapter.linkLabel}
-              </Link>
-            )}
+        {/* Bottom bar: crossfading description/link (left) and vertical specs (right over crimson monolith) */}
+        <div className="relative z-20 grid grid-cols-1 items-end gap-6 sm:grid-cols-12">
+          <div className="relative min-h-[92px] sm:col-span-6 sm:min-h-[84px]">
+            {CHAPTERS.map((ch, idx) => {
+              const { weight, drift } = motions[idx];
+              const isDom = idx === activeIdx;
+              const isVisible = weight > 0.01;
+              return (
+                <div
+                  key={ch.id}
+                  aria-hidden={!isDom}
+                  style={{
+                    opacity: weight,
+                    transform: `translate3d(0, ${drift * -14}px, 0)`,
+                    visibility: isVisible ? "visible" : "hidden",
+                    pointerEvents: isDom ? "auto" : "none",
+                  }}
+                  className="absolute inset-x-0 bottom-0 max-w-xs space-y-2.5"
+                >
+                  <p className="text-[13.5px] font-medium leading-[1.35] tracking-[-0.01em] text-[#2b2b2b] sm:text-[14px]">
+                    {ch.description}
+                  </p>
+                  {ch.external ? (
+                    <a
+                      href={ch.linkHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="belay-link text-[12px]"
+                    >
+                      {ch.linkLabel}
+                    </a>
+                  ) : ch.linkHref.startsWith("#") ? (
+                    <a href={ch.linkHref} className="belay-link text-[12px]">
+                      {ch.linkLabel}
+                    </a>
+                  ) : (
+                    <Link href={ch.linkHref} className="belay-link text-[12px]">
+                      {ch.linkLabel}
+                    </Link>
+                  )}
+                </div>
+              );
+            })}
           </div>
 
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:flex sm:flex-col sm:items-end sm:gap-y-2 sm:text-right">
-            {chapter.specs.map((spec) => (
-              <div key={spec.key}>
-                <dt className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#555555]">
-                  {spec.key}
-                </dt>
-                <dd className="font-mono text-[12.5px] font-medium text-[#2b2b2b] sm:text-[13px]">
-                  {spec.value}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <div className="relative min-h-[118px] sm:col-span-6 sm:min-h-[156px]">
+            {CHAPTERS.map((ch, idx) => {
+              const { weight, drift } = motions[idx];
+              const isDom = idx === activeIdx;
+              const isVisible = weight > 0.01;
+              return (
+                <dl
+                  key={ch.id}
+                  aria-hidden={!isDom}
+                  style={{
+                    opacity: weight,
+                    transform: `translate3d(0, ${drift * -16}px, 0)`,
+                    visibility: isVisible ? "visible" : "hidden",
+                  }}
+                  className="absolute inset-x-0 bottom-0 grid grid-cols-2 gap-x-4 gap-y-2 sm:flex sm:flex-col sm:items-end sm:gap-y-2 sm:text-right"
+                >
+                  {ch.specs.map((spec) => (
+                    <div key={spec.key}>
+                      <dt className="text-[10px] font-bold uppercase tracking-[0.06em] text-[#2b2b2b]/70 sm:text-white/80">
+                        {spec.key}
+                      </dt>
+                      <dd className="font-mono text-[12.5px] font-medium text-[#2b2b2b] sm:text-[13px] sm:text-white">
+                        {spec.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              );
+            })}
+          </div>
         </div>
       </div>
 
