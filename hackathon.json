@@ -3,7 +3,7 @@
   "event": "defi-hackathon-2026-12",
   "project": {
     "name": "Belay",
-    "oneLiner": "Pre-liquidation rescue for Aave V3 borrowers on Avalanche: permissionless keepers repay part of an at-risk position's debt for a 0.5-2% bonus instead of Aave's 5% liquidation penalty, and the position stays open.",
+    "oneLiner": "Zero-capital pre-liquidation rescue for Avalanche Aave V3 borrowers: keepers flash-repay debt via Aave V3 + LFJ V2.2 for a 0.5-2% bonus instead of Aave's 5% penalty.",
     "tracks": ["lending", "infra"]
   },
   "team": [
@@ -26,6 +26,14 @@
       "address": "0x28a8e7c3a02649dc466fea66c1b6f755b417f6b4",
       "deployTx": "0x31613ee3f070cb2c2fea5273947df1c7600a7c33d075d6e7ca140b48b549ca16",
       "verified": true
+    },
+    {
+      "name": "FlashRescue",
+      "role": "Zero-capital execution wrapper: borrows Circle USDC via Aave V3 flashLoanSimple, calls RescueBid.rescue(), withdraws WAVAX, swaps via Avalanche-native LFJ V2.2 Liquidity Book (binStep=25), repays the flash loan and sends net USDC profit to the keeper",
+      "chainId": 43113,
+      "address": "0xa1f0cdf04082ba9d7b7cc6767bb24208604b97ac",
+      "deployTx": "0x24cd89e7ecc2801cfd0fa92b43adcf394387fcecfb3cc773449216c289b4a496",
+      "verified": true
     }
   ],
   "demoTransactions": [
@@ -33,8 +41,11 @@
     { "what": "Borrower borrows 1.23387 Circle USDC at 78% LTV (HF 1.1026)", "chainId": 43113, "txHash": "0x54bc27e86547ce594571d17666d86dc00303339349adbe9585d9c2b1254e5589" },
     { "what": "Borrower gives RescueBid a limited aWAVAX approval", "chainId": 43113, "txHash": "0xa5f5a28c0294082f24d3ee3d9b5b5bdfd0448f9995c328f1a6d7c90b6f18b566" },
     { "what": "Borrower registers a rescue rule (trigger 1.20, target 1.45, bonus 0.5-2%)", "chainId": 43113, "txHash": "0xaabfd08a1a55ba3d6dab1ec90d0149585bd08025daa04dc8a51b8e42d875cdab" },
-    { "what": "Keeper rescues the position: repays 0.737621 USDC, HF 1.1026 -> 1.4474, bonus 1.23%", "chainId": 43113, "txHash": "0x0e79bb39ec4e29cd00bff2f90cf0358ee161538e381dcdbd452518b7ae757af2" }
+    { "what": "Keeper rescues the position (standard USDC): repays 0.737621 USDC, HF 1.1026 -> 1.4474, bonus 1.23%", "chainId": 43113, "txHash": "0x0e79bb39ec4e29cd00bff2f90cf0358ee161538e381dcdbd452518b7ae757af2" },
+    { "what": "Create LFJ V2.2 Liquidity Book (CircleUSDC, WAVAX, binStep=25) pair at live oracle price", "chainId": 43113, "txHash": "0x15432cebc8ca18df49de1e8ed128740c57295d8259b1a2059b98cc628c648edc" },
+    { "what": "Seed LFJ V2.2 Liquidity Book pool (1.40 Circle USDC + 0.04 WAVAX across 15 bins)", "chainId": 43113, "txHash": "0xa9753e05763ccbbed6fcb40d8bf89ebaa502f49338460a8642eaa39667818cd2" },
+    { "what": "Zero-capital FlashRescue (0 USDC keeper): borrows 0.390965 USDC via Aave flashLoanSimple, rescues via RescueBid, swaps on LFJ V2.2, HF 1.0886 -> 1.4474, bonus 1.33%, +0.002885 USDC net profit", "chainId": 43113, "txHash": "0x0885d07fd2680e216cc14a4cda03504d0d59b4d859abc42af130900284868e35" }
   ],
   "mocked": [],
-  "aiTools": "Claude Code (Claude Opus 5.5): mechanism design, RescueBid.sol, deploy/keeper scripts, README, Fuji deploy and demo. Gemini 4 Neon (Antigravity): design review and two security audits (findings fixed in aa1f880). Gemini 4 Hydrogen (Antigravity): Next.js frontend. DeepSeek V4.1 Flash (Command Code): first draft of the Foundry test suite. Grok: ecosystem research."
+  "aiTools": "Claude Code (Claude Opus 5.5): mechanism design, RescueBid.sol, co-design of FlashRescue, initial deploy/keeper scripts, README, initial Fuji demo. Claude Sonnet 5.5 (High): independent security audit of FlashRescue.sol (VERDICT: PASS). Gemini 4 Neon (XHigh/High): two security audits of RescueBid.sol (fixed in aa1f880), co-design and build of FlashRescue.sol, 28-test Foundry suite, LFJ V2.2 setup/flash-keeper scripts, Flash Rescue ($0) frontend and live Fuji flash demo. Gemini 4 Hydrogen: Next.js frontend and landing motion. DeepSeek V4.1 Flash: first draft of RescueBid Foundry tests. Grok: ecosystem research."
 }
