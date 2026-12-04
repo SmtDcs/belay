@@ -3,14 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useConnection } from "wagmi";
-import { fujiConfig, isRescueBidDeployed } from "@/config/abis";
+import { fujiConfig, isBelayDeployed } from "@/config/abis";
 import { DEMO_BORROWER, DEMO_FLASH_RESCUE_TX } from "@/config/demo";
 import {
   formatHealthFactor,
   formatTokenAmount,
   getTxUrl,
 } from "@/lib/format";
-import { fetchRescueBidLogs } from "@/lib/logs";
+import { fetchBelayLogs } from "@/lib/logs";
 import { Footer } from "./Footer";
 import { Header, type AppTab } from "./Header";
 import { HeroStrip } from "./HeroStrip";
@@ -26,7 +26,7 @@ function tabFromHash(hash: string): AppTab | null {
   return null;
 }
 
-export function RescueBidApp() {
+export function BelayApp() {
   const { address, isConnected } = useConnection();
   const [preview, setPreview] = useState(true);
   const [activeTab, setActiveTab] = useState<AppTab>("protect");
@@ -60,13 +60,13 @@ export function RescueBidApp() {
     refetch: refetchLogs,
   } = useQuery({
     queryKey: [
-      "rescueBidLogs",
-      fujiConfig.rescueBid,
+      "belayLogs",
+      fujiConfig.belay,
       fujiConfig.deployBlock,
       fujiConfig.flashRescue,
     ],
-    queryFn: () => fetchRescueBidLogs(),
-    enabled: isRescueBidDeployed,
+    queryFn: () => fetchBelayLogs(),
+    enabled: isBelayDeployed,
   });
 
   const handleRefresh = useCallback(() => {
@@ -94,7 +94,7 @@ export function RescueBidApp() {
 
   const proofRepaid = latestFlash
     ? formatTokenAmount(latestFlash.repaid, 6, 2)
-    : "0.39";
+    : "0.28";
   const proofHfBefore = latestFlash
     ? formatHealthFactor(latestFlash.hfBefore)
     : "1.09";
@@ -103,7 +103,7 @@ export function RescueBidApp() {
     : "1.45";
   const proofProfit = latestFlash?.flash
     ? formatTokenAmount(latestFlash.flash.profit, 6, 4)
-    : "0.0029";
+    : "0.0106";
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f6f6f6] text-[#2b2b2b]">
@@ -146,7 +146,7 @@ export function RescueBidApp() {
               </div>
             </div>
 
-            {isRescueBidDeployed && (
+            {isBelayDeployed && (
               <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e5e5e5] bg-white px-4 py-3 text-xs shadow-[0_1px_2px_rgba(0,0,0,0.02)]">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="inline-flex items-center rounded-full bg-[#2b2b2b] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.05em] text-white">
@@ -201,7 +201,7 @@ export function RescueBidApp() {
         {activeTab === "keeper" && (
           <KeeperDesk
             borrowers={logsData?.borrowers ?? []}
-            isLoadingLogs={isRescueBidDeployed && isLoadingLogs}
+            isLoadingLogs={isBelayDeployed && isLoadingLogs}
             logsError={logsError instanceof Error ? logsError : null}
             onRefresh={handleRefresh}
             onViewHistory={() => handleTabChange("history")}
@@ -211,7 +211,7 @@ export function RescueBidApp() {
         {activeTab === "history" && (
           <RescueHistory
             rescues={logsData?.rescues ?? []}
-            isLoading={isRescueBidDeployed && isLoadingLogs}
+            isLoading={isBelayDeployed && isLoadingLogs}
           />
         )}
       </main>

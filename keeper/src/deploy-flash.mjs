@@ -1,5 +1,5 @@
-// Deploys FlashRescue to Avalanche Fuji against the live RescueBid deployment and updates
-// deployments/fuji.json and web/src/config/fuji.json without altering RescueBid.
+// Deploys FlashRescue to Avalanche Fuji against the live Belay deployment and updates
+// deployments/fuji.json and web/src/config/fuji.json without altering Belay.
 // Usage: pnpm deploy:flash
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -17,7 +17,7 @@ const LB_ROUTER = "0x18556DA13313f3532c54711497A8FedAC273220E";
 const DEFAULT_BIN_STEP = 25;
 
 const deployer = wallet("DEPLOYER");
-const args = [existing.pool, existing.rescueBid, LB_ROUTER];
+const args = [existing.pool, existing.belay, LB_ROUTER];
 
 const hash = await deployer.deployContract({
   abi: artifact.abi,

@@ -3,7 +3,7 @@ import fujiJson from "./fuji.json";
 
 export interface FujiConfig {
   chainId: number;
-  rescueBid: Address;
+  belay: Address;
   deployBlock: number;
   flashRescue: Address;
   flashRescueDeployBlock: number;
@@ -20,7 +20,7 @@ export interface FujiConfig {
 
 export const fujiConfig: FujiConfig = {
   chainId: fujiJson.chainId,
-  rescueBid: fujiJson.rescueBid as Address,
+  belay: fujiJson.belay as Address,
   deployBlock: fujiJson.deployBlock,
   flashRescue: (fujiJson.flashRescue ?? zeroAddress) as Address,
   flashRescueDeployBlock: fujiJson.flashRescueDeployBlock ?? fujiJson.deployBlock,
@@ -35,16 +35,16 @@ export const fujiConfig: FujiConfig = {
   explorer: fujiJson.explorer,
 };
 
-export const isRescueBidDeployed =
-  fujiConfig.rescueBid.toLowerCase() !== zeroAddress.toLowerCase();
+export const isBelayDeployed =
+  fujiConfig.belay.toLowerCase() !== zeroAddress.toLowerCase();
 
 export const isFlashRescueDeployed =
   fujiConfig.flashRescue.toLowerCase() !== zeroAddress.toLowerCase();
 
 export { erc20Abi };
 
-// Generated from contracts/out/RescueBid.sol/RescueBid.json (forge build). Do not edit by hand.
-export const rescueBidAbi = [
+// Generated from contracts/out/Belay.sol/Belay.json (forge build). Do not edit by hand.
+export const belayAbi = [
   {
     "type": "constructor",
     "inputs": [
@@ -151,7 +151,33 @@ export const rescueBidAbi = [
   },
   {
     "type": "function",
+    "name": "PROTOCOL",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "string",
+        "internalType": "string"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "PROTOCOL_FEE_BPS",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "TARGET_AIM_BUFFER_BPS",
     "inputs": [],
     "outputs": [
       {
@@ -189,7 +215,7 @@ export const rescueBidAbi = [
       {
         "name": "",
         "type": "tuple",
-        "internalType": "struct RescueBid.Rule",
+        "internalType": "struct Belay.Rule",
         "components": [
           {
             "name": "collateral",
@@ -250,7 +276,7 @@ export const rescueBidAbi = [
       {
         "name": "q",
         "type": "tuple",
-        "internalType": "struct RescueBid.Quote",
+        "internalType": "struct Belay.Quote",
         "components": [
           {
             "name": "rescuable",
@@ -532,6 +558,11 @@ export const rescueBidAbi = [
   },
   {
     "type": "error",
+    "name": "PartialRescueInDeadZone",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "ReentrancyGuardReentrantCall",
     "inputs": []
   },
@@ -550,6 +581,11 @@ export const rescueBidAbi = [
         "internalType": "address"
       }
     ]
+  },
+  {
+    "type": "error",
+    "name": "SeizeCapExceeded",
+    "inputs": []
   },
   {
     "type": "error",
@@ -590,80 +626,200 @@ export const flashRescueAbi = [
   {
     "type": "constructor",
     "inputs": [
-      { "name": "pool", "type": "address", "internalType": "contract IPool" },
-      { "name": "rescueBid", "type": "address", "internalType": "contract RescueBid" },
-      { "name": "lbRouter", "type": "address", "internalType": "contract ILBRouter" }
+      {
+        "name": "pool",
+        "type": "address",
+        "internalType": "contract IPool"
+      },
+      {
+        "name": "belay",
+        "type": "address",
+        "internalType": "contract Belay"
+      },
+      {
+        "name": "lbRouter",
+        "type": "address",
+        "internalType": "contract ILBRouter"
+      }
     ],
     "stateMutability": "nonpayable"
   },
   {
     "type": "function",
+    "name": "BELAY",
+    "inputs": [],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract Belay"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
     "name": "LB_FACTORY",
     "inputs": [],
-    "outputs": [{ "name": "", "type": "address", "internalType": "contract ILBFactory" }],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract ILBFactory"
+      }
+    ],
     "stateMutability": "view"
   },
   {
     "type": "function",
     "name": "LB_ROUTER",
     "inputs": [],
-    "outputs": [{ "name": "", "type": "address", "internalType": "contract ILBRouter" }],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract ILBRouter"
+      }
+    ],
     "stateMutability": "view"
   },
   {
     "type": "function",
     "name": "POOL",
     "inputs": [],
-    "outputs": [{ "name": "", "type": "address", "internalType": "contract IPool" }],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
-    "name": "RESCUE_BID",
-    "inputs": [],
-    "outputs": [{ "name": "", "type": "address", "internalType": "contract RescueBid" }],
+    "outputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "contract IPool"
+      }
+    ],
     "stateMutability": "view"
   },
   {
     "type": "function",
     "name": "executeOperation",
     "inputs": [
-      { "name": "asset", "type": "address", "internalType": "address" },
-      { "name": "amount", "type": "uint256", "internalType": "uint256" },
-      { "name": "premium", "type": "uint256", "internalType": "uint256" },
-      { "name": "initiator", "type": "address", "internalType": "address" },
-      { "name": "params", "type": "bytes", "internalType": "bytes" }
+      {
+        "name": "asset",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "premium",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "initiator",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "params",
+        "type": "bytes",
+        "internalType": "bytes"
+      }
     ],
-    "outputs": [{ "name": "", "type": "bool", "internalType": "bool" }],
+    "outputs": [
+      {
+        "name": "",
+        "type": "bool",
+        "internalType": "bool"
+      }
+    ],
     "stateMutability": "nonpayable"
   },
   {
     "type": "function",
     "name": "flashRescue",
     "inputs": [
-      { "name": "user", "type": "address", "internalType": "address" },
-      { "name": "maxRepayAmount", "type": "uint256", "internalType": "uint256" },
-      { "name": "binStep", "type": "uint16", "internalType": "uint16" },
-      { "name": "minProfit", "type": "uint256", "internalType": "uint256" }
+      {
+        "name": "user",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "maxRepayAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "binStep",
+        "type": "uint16",
+        "internalType": "uint16"
+      },
+      {
+        "name": "minProfit",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
     ],
-    "outputs": [{ "name": "profit", "type": "uint256", "internalType": "uint256" }],
+    "outputs": [
+      {
+        "name": "profit",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ],
     "stateMutability": "nonpayable"
   },
   {
     "type": "function",
     "name": "previewFlashRescue",
     "inputs": [
-      { "name": "user", "type": "address", "internalType": "address" },
-      { "name": "maxRepayAmount", "type": "uint256", "internalType": "uint256" },
-      { "name": "binStep", "type": "uint16", "internalType": "uint16" }
+      {
+        "name": "user",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "maxRepayAmount",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "binStep",
+        "type": "uint16",
+        "internalType": "uint16"
+      }
     ],
     "outputs": [
-      { "name": "ok", "type": "bool", "internalType": "bool" },
-      { "name": "borrow", "type": "uint256", "internalType": "uint256" },
-      { "name": "collOut", "type": "uint256", "internalType": "uint256" },
-      { "name": "swapOut", "type": "uint256", "internalType": "uint256" },
-      { "name": "premium", "type": "uint256", "internalType": "uint256" },
-      { "name": "profit", "type": "int256", "internalType": "int256" }
+      {
+        "name": "ok",
+        "type": "bool",
+        "internalType": "bool"
+      },
+      {
+        "name": "borrow",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "collOut",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "swapOut",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "premium",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "profit",
+        "type": "int256",
+        "internalType": "int256"
+      }
     ],
     "stateMutability": "view"
   },
@@ -671,28 +827,106 @@ export const flashRescueAbi = [
     "type": "event",
     "name": "FlashRescued",
     "inputs": [
-      { "name": "keeper", "type": "address", "indexed": true, "internalType": "address" },
-      { "name": "user", "type": "address", "indexed": true, "internalType": "address" },
-      { "name": "borrowed", "type": "uint256", "indexed": false, "internalType": "uint256" },
-      { "name": "repaid", "type": "uint256", "indexed": false, "internalType": "uint256" },
-      { "name": "collateralSold", "type": "uint256", "indexed": false, "internalType": "uint256" },
-      { "name": "debtOut", "type": "uint256", "indexed": false, "internalType": "uint256" },
-      { "name": "premium", "type": "uint256", "indexed": false, "internalType": "uint256" },
-      { "name": "profit", "type": "uint256", "indexed": false, "internalType": "uint256" }
+      {
+        "name": "keeper",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "user",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "borrowed",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "repaid",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "collateralSold",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "debtOut",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "premium",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      },
+      {
+        "name": "profit",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
     ],
     "anonymous": false
   },
-  { "type": "error", "name": "InvalidInitiator", "inputs": [] },
-  { "type": "error", "name": "InvalidParams", "inputs": [] },
-  { "type": "error", "name": "NoCollateralReceived", "inputs": [] },
-  { "type": "error", "name": "NotRescuable", "inputs": [] },
-  { "type": "error", "name": "ReentrancyGuardReentrantCall", "inputs": [] },
+  {
+    "type": "error",
+    "name": "InvalidInitiator",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidParams",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NoCollateralReceived",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NotRescuable",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ReentrancyGuardReentrantCall",
+    "inputs": []
+  },
   {
     "type": "error",
     "name": "SafeERC20FailedOperation",
-    "inputs": [{ "name": "token", "type": "address", "internalType": "address" }]
+    "inputs": [
+      {
+        "name": "token",
+        "type": "address",
+        "internalType": "address"
+      }
+    ]
   },
-  { "type": "error", "name": "UnauthorizedCallback", "inputs": [] },
-  { "type": "error", "name": "UnexpectedAsset", "inputs": [] },
-  { "type": "error", "name": "Unprofitable", "inputs": [] }
+  {
+    "type": "error",
+    "name": "UnauthorizedCallback",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "UnexpectedAsset",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "Unprofitable",
+    "inputs": []
+  }
 ] as const;

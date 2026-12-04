@@ -5,12 +5,12 @@ import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "openzeppelin-contracts/token/ERC20/utils/SafeERC20.sol";
 import {ReentrancyGuard} from "openzeppelin-contracts/utils/ReentrancyGuard.sol";
 import {Math} from "openzeppelin-contracts/utils/math/Math.sol";
-import {RescueBid} from "./RescueBid.sol";
+import {Belay} from "./Belay.sol";
 import {IPool, IFlashLoanSimpleReceiver} from "./interfaces/IAaveV3.sol";
 import {ILBFactory, ILBPair, ILBRouter} from "./interfaces/ILFJ.sol";
 
 /// @title FlashRescue
-/// @notice Zero-capital keeper execution wrapper for RescueBid using Aave V3 flashLoanSimple
+/// @notice Zero-capital keeper execution wrapper for Belay using Aave V3 flashLoanSimple
 /// and Avalanche-native LFJ V2.2 Liquidity Book swaps in one atomic transaction.
 /// @dev Immutable, no admin, no upgradeability, zero custody after every call.
 contract FlashRescue is IFlashLoanSimpleReceiver, ReentrancyGuard {
@@ -19,7 +19,7 @@ contract FlashRescue is IFlashLoanSimpleReceiver, ReentrancyGuard {
     uint256 internal constant BPS = 10_000;
 
     IPool public immutable POOL;
-    RescueBid public immutable RESCUE_BID;
+    Belay public immutable BELAY;
     ILBRouter public immutable LB_ROUTER;
     ILBFactory public immutable LB_FACTORY;
 
@@ -48,21 +48,21 @@ contract FlashRescue is IFlashLoanSimpleReceiver, ReentrancyGuard {
     error NoCollateralReceived();
     error Unprofitable();
 
-    constructor(IPool pool, RescueBid rescueBid, ILBRouter lbRouter) {
-        if (address(pool) == address(0) || address(rescueBid) == address(0) || address(lbRouter) == address(0)) {
+    constructor(IPool pool, Belay belay, ILBRouter lbRouter) {
+        if (address(pool) == address(0) || address(belay) == address(0) || address(lbRouter) == address(0)) {
             revert InvalidParams();
         }
         ILBFactory factory = lbRouter.getFactory();
         if (address(factory) == address(0)) revert InvalidParams();
 
         POOL = pool;
-        RESCUE_BID = rescueBid;
+        BELAY = belay;
         LB_ROUTER = lbRouter;
         LB_FACTORY = factory;
     }
 
     /// @notice Execute a zero-capital rescue for `user` via Aave V3 flashLoanSimple + LFJ V2.2.
-    /// @param user Borrower address registered on RescueBid.
+    /// @param user Borrower address registered on Belay.
     /// @param maxRepayAmount Optional cap on borrowed debt; pass 0 to rescue full `quote(user).maxRepay`.
     /// @param binStep LFJ V2.2 Liquidity Book bin step for the `(collateral, debt)` pool.
     /// @param minProfit Minimum net debt token profit transferred to `msg.sender`.
@@ -71,8 +71,8 @@ contract FlashRescue is IFlashLoanSimpleReceiver, ReentrancyGuard {
         nonReentrant
         returns (uint256 profit)
     {
-        RescueBid.Rule memory r = RESCUE_BID.getRule(user);
-        RescueBid.Quote memory q = RESCUE_BID.quote(user);
+        Belay.Rule memory r = BELAY.getRule(user);
+        Belay.Quote memory q = BELAY.quote(user);
         if (!r.active || !q.rescuable) revert NotRescuable();
 
         uint256 borrow = (maxRepayAmount == 0 || maxRepayAmount > q.maxRepay) ? q.maxRepay : maxRepayAmount;
@@ -121,14 +121,14 @@ contract FlashRescue is IFlashLoanSimpleReceiver, ReentrancyGuard {
         (address user, uint16 binStep, uint256 minProfit) = abi.decode(params, (address, uint16, uint256));
         if (user != inFlight) revert UnauthorizedCallback();
 
-        RescueBid.Rule memory r = RESCUE_BID.getRule(user);
+        Belay.Rule memory r = BELAY.getRule(user);
         if (asset != r.debt) revert UnexpectedAsset();
 
-        // RescueBid transfers its entire aToken balance back and refunds any unspent debt.
+        // Belay transfers its entire aToken balance back and refunds any unspent debt.
         // We pass minCollateralOut = 0 because profitability is strictly enforced after the LFJ swap.
-        IERC20(r.debt).forceApprove(address(RESCUE_BID), amount);
-        (uint256 repaid,) = RESCUE_BID.rescue(user, amount, 0);
-        IERC20(r.debt).forceApprove(address(RESCUE_BID), 0);
+        IERC20(r.debt).forceApprove(address(BELAY), amount);
+        (uint256 repaid,) = BELAY.rescue(user, amount, 0);
+        IERC20(r.debt).forceApprove(address(BELAY), 0);
 
         POOL.withdraw(r.collateral, type(uint256).max, address(this));
         uint256 collBal = IERC20(r.collateral).balanceOf(address(this));
@@ -173,8 +173,8 @@ contract FlashRescue is IFlashLoanSimpleReceiver, ReentrancyGuard {
         view
         returns (bool ok, uint256 borrow, uint256 collOut, uint256 swapOut, uint256 premium, int256 profit)
     {
-        RescueBid.Rule memory r = RESCUE_BID.getRule(user);
-        RescueBid.Quote memory q = RESCUE_BID.quote(user);
+        Belay.Rule memory r = BELAY.getRule(user);
+        Belay.Quote memory q = BELAY.quote(user);
         if (!r.active || !q.rescuable) return (false, 0, 0, 0, 0, 0);
 
         borrow = (maxRepayAmount == 0 || maxRepayAmount > q.maxRepay) ? q.maxRepay : maxRepayAmount;

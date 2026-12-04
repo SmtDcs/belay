@@ -5,10 +5,10 @@
 import { createPublicClient, erc20Abi, formatUnits, http } from "viem";
 import { avalancheFuji } from "viem/chains";
 import { publicClient, wallet } from "./env.mjs";
-import { deployment, flashRescueAbi, rescueBidAbi } from "./config.mjs";
+import { deployment, flashRescueAbi, belayAbi } from "./config.mjs";
 
 const keeper = wallet("KEEPER");
-const RB = deployment.rescueBid;
+const BELAY = deployment.belay;
 const FR = deployment.flashRescue;
 const BIN_STEP = deployment.defaultBinStep ?? 25;
 if (!FR) throw new Error("flashRescue missing from deployments/fuji.json");
@@ -21,7 +21,7 @@ async function borrowers() {
   const active = new Map();
   for (let from = BigInt(deployment.deployBlock); from <= head; from += CHUNK) {
     const to = from + CHUNK - 1n > head ? head : from + CHUNK - 1n;
-    const logs = await logsClient.getContractEvents({ address: RB, abi: rescueBidAbi, fromBlock: from, toBlock: to });
+    const logs = await logsClient.getContractEvents({ address: BELAY, abi: belayAbi, fromBlock: from, toBlock: to });
     for (const l of logs) {
       if (l.eventName === "Registered") active.set(l.args.user, true);
       if (l.eventName === "Unregistered") active.delete(l.args.user);
@@ -36,7 +36,7 @@ async function pass() {
   console.log(`flash-keeper ${keeper.account.address} (USDC ${formatUnits(usdcBal, 6)}) · ${users.length} registered borrower(s)`);
 
   for (const user of users) {
-    const q = await publicClient.readContract({ address: RB, abi: rescueBidAbi, functionName: "quote", args: [user] });
+    const q = await publicClient.readContract({ address: BELAY, abi: belayAbi, functionName: "quote", args: [user] });
     const hf = Number(formatUnits(q.healthFactor, 18)).toFixed(4);
     if (!q.rescuable) {
       console.log(`  ${user} HF ${hf} · not rescuable`);
@@ -69,7 +69,7 @@ async function pass() {
     }
     const hash = await keeper.writeContract(sim.request);
     const r = await publicClient.waitForTransactionReceipt({ hash });
-    const after = await publicClient.readContract({ address: RB, abi: rescueBidAbi, functionName: "quote", args: [user] });
+    const after = await publicClient.readContract({ address: BELAY, abi: belayAbi, functionName: "quote", args: [user] });
     console.log(`    flashRescue ${r.status} ${hash} · HF ${hf} -> ${Number(formatUnits(after.healthFactor, 18)).toFixed(4)}`);
   }
 }

@@ -8,7 +8,7 @@ import {
   useDisconnect,
   useSwitchChain,
 } from "wagmi";
-import { fujiConfig, isRescueBidDeployed } from "@/config/abis";
+import { fujiConfig, isBelayDeployed } from "@/config/abis";
 import { shortenAddress } from "@/lib/format";
 import { BelayMark } from "@/components/landing/BelayMark";
 
@@ -119,7 +119,7 @@ export function Header({
         </div>
 
         <div className="flex items-center gap-2 sm:gap-2.5">
-          {!isRescueBidDeployed && (
+          {!isBelayDeployed && (
             <span className="hidden items-center rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800 sm:inline-flex">
               Not configured
             </span>

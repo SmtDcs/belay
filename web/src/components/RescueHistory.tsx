@@ -11,7 +11,7 @@ import {
   getTxUrl,
   shortenAddress,
 } from "@/lib/format";
-import { isRescueBidDeployed } from "@/config/abis";
+import { isBelayDeployed } from "@/config/abis";
 import {
   DEMO_BORROWER,
   DEMO_FLASH_RESCUE_TX,
@@ -51,15 +51,15 @@ export function RescueHistory({
         txHash: demoRescue.transactionHash,
         flashProfit: demoRescue.flash
           ? formatTokenAmount(demoRescue.flash.profit, 6, 4)
-          : "0.0029",
+          : "0.0106",
       }
     : {
-        repaid: "0.39",
+        repaid: "0.28",
         bonus: "1.33%",
         hfBefore: "1.09",
         hfAfter: "1.45",
         txHash: DEMO_FLASH_RESCUE_TX,
-        flashProfit: "0.0029",
+        flashProfit: "0.0106",
       };
 
   const flashCount = useMemo(
@@ -77,7 +77,7 @@ export function RescueHistory({
   return (
     <div className="space-y-4">
       {/* Featured Live Zero-Capital Proof Card */}
-      {isRescueBidDeployed && (
+      {isBelayDeployed && (
         <section className="rounded-xl border border-[#e5e5e5] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.03)] sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -85,7 +85,7 @@ export function RescueHistory({
                 Flash Rescue · $0 Capital
               </span>
               <span className="font-mono text-[11px] text-[#6e6e6e]">
-                Aave V3 FlashLoan → RescueBid → LFJ V2.2
+                Aave V3 FlashLoan → Belay → LFJ V2.2
               </span>
             </div>
             <a
@@ -166,7 +166,7 @@ export function RescueHistory({
             </p>
           </div>
 
-          {isRescueBidDeployed && rescues.length > 0 && (
+          {isBelayDeployed && rescues.length > 0 && (
             <div className="inline-flex items-center gap-1 rounded-lg bg-[#f4f4f5] p-1 text-xs">
               {(
                 [
@@ -198,7 +198,7 @@ export function RescueHistory({
           )}
         </div>
 
-        {!isRescueBidDeployed ? (
+        {!isBelayDeployed ? (
           <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900">
             Protection contract is not configured for this network yet.
           </div>

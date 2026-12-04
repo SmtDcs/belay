@@ -83,26 +83,26 @@ export function SecuritySection() {
           <p>
             Contracts{" "}
             <a
-              href="https://testnet.snowtrace.io/address/0x28a8e7c3a02649dc466fea66c1b6f755b417f6b4"
+              href="https://testnet.snowtrace.io/address/0x9910d3d88cd9343366f337e546364ac4c302011e"
               target="_blank"
               rel="noopener noreferrer"
               className="font-mono text-[12px] text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-4 transition-colors hover:decoration-[#e41613]"
             >
-              RescueBid 0x28a8…f6b4
+              Belay 0x9910…011e
             </a>{" "}
             ·{" "}
             <a
-              href="https://testnet.snowtrace.io/address/0xa1f0cdf04082ba9d7b7cc6767bb24208604b97ac"
+              href="https://testnet.snowtrace.io/address/0xbfb5f09018c23abae4cae4823f5774b32c42c7da"
               target="_blank"
               rel="noopener noreferrer"
               className="font-mono text-[12px] text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-4 transition-colors hover:decoration-[#e41613]"
             >
-              FlashRescue 0xa1f0…97ac
+              FlashRescue 0xbfb5…c7da
             </a>{" "}
             verified · 28 Fuji fork tests · Aave V3 + LFJ V2.2
           </p>
           <a
-            href="https://github.com/SmtDcs/rescuebid#81-security-and-risks"
+            href="https://github.com/SmtDcs/belay#81-security-and-risks"
             target="_blank"
             rel="noopener noreferrer"
             className="belay-link text-[13px]"

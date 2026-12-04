@@ -4,13 +4,13 @@ pragma solidity ^0.8.24;
 import {Test} from "forge-std/Test.sol";
 import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
 import {IPool, IAaveOracle, IWAVAX} from "../src/interfaces/IAaveV3.sol";
-import {RescueBid} from "../src/RescueBid.sol";
+import {Belay} from "../src/Belay.sol";
 import {FujiAddresses as A} from "./FujiAddresses.sol";
 
-/// @notice Integration tests for RescueBid against a pinned Avalanche Fuji fork.
+/// @notice Integration tests for Belay against a pinned Avalanche Fuji fork.
 /// Positions are opened for real on Aave V3 (see AaveSpike.t.sol): no `deal` on USDC,
 /// the keeper actually borrows it.
-contract RescueBidTest is Test {
+contract BelayTest is Test {
     uint256 internal constant TRIGGER_BPS = 12_000;
     uint256 internal constant TARGET_BPS = 14_500;
     uint256 internal constant MIN_BONUS_BPS = 50;
@@ -21,12 +21,12 @@ contract RescueBidTest is Test {
     IERC20 internal usdc = IERC20(A.USDC);
     IERC20 internal aWavax = IERC20(A.A_WAVAX);
 
-    RescueBid internal rb;
+    Belay internal rb;
     address internal treasury;
     address internal borrower;
     address internal keeper;
 
-    /// @dev Local copy of RescueBid.Rescued so `vm.expectEmit` can match the log.
+    /// @dev Local copy of Belay.Rescued so `vm.expectEmit` can match the log.
     event Rescued(
         address indexed user,
         address indexed keeper,
@@ -46,7 +46,7 @@ contract RescueBidTest is Test {
         borrower = makeAddr("borrower");
         keeper = makeAddr("keeper");
 
-        rb = new RescueBid(IPool(A.POOL), IAaveOracle(A.ORACLE), treasury, 1_000);
+        rb = new Belay(IPool(A.POOL), IAaveOracle(A.ORACLE), treasury, 1_000);
     }
 
     // ------------------------------------------------------------------ helpers
@@ -83,7 +83,7 @@ contract RescueBidTest is Test {
         _registerBorrower();
     }
 
-    /// @dev The keeper gets real USDC from Aave (3 WAVAX at 50% LTV) and approves RescueBid.
+    /// @dev The keeper gets real USDC from Aave (3 WAVAX at 50% LTV) and approves Belay.
     function _fundKeeper() internal {
         _openPosition(keeper, 3 ether, 5_000);
         vm.prank(keeper);
@@ -124,7 +124,7 @@ contract RescueBidTest is Test {
     function test_quote_rescuableBelowTrigger() public {
         _setupBorrower(7_800);
 
-        RescueBid.Quote memory q = rb.quote(borrower);
+        Belay.Quote memory q = rb.quote(borrower);
         assertTrue(q.rescuable, "HF ~1.10 must be rescuable below the 1.20 trigger");
         assertLt(q.healthFactor, 1.2e18, "HF below trigger");
         assertGt(q.healthFactor, 1.05e18, "HF around 1.10");
@@ -143,7 +143,7 @@ contract RescueBidTest is Test {
         _setupBorrower(7_800);
         _fundKeeper();
 
-        RescueBid.Quote memory q = rb.quote(borrower);
+        Belay.Quote memory q = rb.quote(borrower);
         assertTrue(q.rescuable, "setup must be rescuable");
         uint256 hfBefore = q.healthFactor;
 
@@ -174,7 +174,7 @@ contract RescueBidTest is Test {
         _setupBorrower(7_800);
         _fundKeeper();
 
-        RescueBid.Quote memory q = rb.quote(borrower);
+        Belay.Quote memory q = rb.quote(borrower);
         uint256 treasuryBefore = aWavax.balanceOf(treasury);
 
         vm.prank(keeper);
@@ -202,11 +202,11 @@ contract RescueBidTest is Test {
 
         assertGt(_hf(borrower), 1.2e18, "HF above trigger");
 
-        RescueBid.Quote memory q = rb.quote(borrower);
+        Belay.Quote memory q = rb.quote(borrower);
         assertFalse(q.rescuable, "quote must not be rescuable above the trigger");
 
         vm.prank(keeper);
-        vm.expectRevert(RescueBid.NotRescuable.selector);
+        vm.expectRevert(Belay.NotRescuable.selector);
         rb.rescue(borrower, 1e6, 0);
     }
 
@@ -216,7 +216,7 @@ contract RescueBidTest is Test {
         _setupBorrower(7_800);
         _fundKeeper();
 
-        RescueBid.Quote memory q = rb.quote(borrower);
+        Belay.Quote memory q = rb.quote(borrower);
         uint256 keeperUsdcBefore = usdc.balanceOf(keeper);
 
         vm.prank(keeper);
@@ -235,7 +235,7 @@ contract RescueBidTest is Test {
         _setupBorrower(7_800);
         _fundKeeper();
 
-        RescueBid.Quote memory q = rb.quote(borrower);
+        Belay.Quote memory q = rb.quote(borrower);
         vm.prank(keeper);
         rb.rescue(borrower, q.maxRepay, 0);
 
@@ -243,7 +243,7 @@ contract RescueBidTest is Test {
         assertFalse(rb.quote(borrower).rescuable, "position no longer rescuable");
 
         vm.prank(keeper);
-        vm.expectRevert(RescueBid.NotRescuable.selector);
+        vm.expectRevert(Belay.NotRescuable.selector);
         rb.rescue(borrower, 1e6, 0);
     }
 
@@ -253,7 +253,7 @@ contract RescueBidTest is Test {
         _setupBorrower(7_800);
         _fundKeeper();
 
-        RescueBid.Quote memory q0 = rb.quote(borrower);
+        Belay.Quote memory q0 = rb.quote(borrower);
         // a small partial rescue that keeps HF below the trigger is allowed
         uint256 small = q0.maxRepay / 10;
         vm.prank(keeper);
@@ -261,11 +261,11 @@ contract RescueBidTest is Test {
         assertLt(_hf(borrower), 1.2e18, "small partial rescue stays below the trigger");
 
         // a partial rescue that would park HF between trigger and target is refused (griefing guard)
-        RescueBid.Quote memory q1 = rb.quote(borrower);
+        Belay.Quote memory q1 = rb.quote(borrower);
         assertTrue(q1.rescuable, "still rescuable");
         assertLe(q1.bonusBps, q0.bonusBps, "bonus never increases as HF rises");
         vm.prank(keeper);
-        vm.expectRevert(RescueBid.PartialRescueInDeadZone.selector);
+        vm.expectRevert(Belay.PartialRescueInDeadZone.selector);
         rb.rescue(borrower, q1.maxRepay / 2, 0);
 
         // the full quoted rescue lands in the target band
@@ -283,12 +283,12 @@ contract RescueBidTest is Test {
         _registerBorrower(); // deliberately no aWAVAX approval
         _fundKeeper();
 
-        RescueBid.Quote memory q = rb.quote(borrower);
+        Belay.Quote memory q = rb.quote(borrower);
         assertFalse(q.rescuable, "zero allowance caps maxSeize to 0 -> below MIN_REPAY");
         assertEq(q.maxRepay, 0, "nothing can be pulled");
 
         vm.prank(keeper);
-        vm.expectRevert(RescueBid.NotRescuable.selector);
+        vm.expectRevert(Belay.NotRescuable.selector);
         rb.rescue(borrower, 1e6, 0);
     }
 
@@ -302,11 +302,11 @@ contract RescueBidTest is Test {
         rb.unregister();
 
         vm.prank(keeper);
-        vm.expectRevert(RescueBid.NoActiveRule.selector);
+        vm.expectRevert(Belay.NoActiveRule.selector);
         rb.rescue(borrower, 1e6, 0);
 
         vm.prank(borrower);
-        vm.expectRevert(RescueBid.NoActiveRule.selector);
+        vm.expectRevert(Belay.NoActiveRule.selector);
         rb.unregister();
     }
 
@@ -319,22 +319,22 @@ contract RescueBidTest is Test {
 
         vm.startPrank(borrower);
 
-        vm.expectRevert(RescueBid.InvalidParams.selector);
+        vm.expectRevert(Belay.InvalidParams.selector);
         rb.register(A.WAVAX, A.USDC, 10_000, target, 50, 200, seize); // trigger <= 1.00
 
-        vm.expectRevert(RescueBid.InvalidParams.selector);
+        vm.expectRevert(Belay.InvalidParams.selector);
         rb.register(A.WAVAX, A.USDC, trigger, trigger, 50, 200, seize); // target <= trigger
 
-        vm.expectRevert(RescueBid.InvalidParams.selector);
+        vm.expectRevert(Belay.InvalidParams.selector);
         rb.register(A.WAVAX, A.USDC, trigger, target, 300, 200, seize); // minBonus > maxBonus
 
-        vm.expectRevert(RescueBid.InvalidParams.selector);
+        vm.expectRevert(Belay.InvalidParams.selector);
         rb.register(A.WAVAX, A.USDC, trigger, target, 50, 1_001, seize); // maxBonus > 10% cap
 
-        vm.expectRevert(RescueBid.InvalidParams.selector);
+        vm.expectRevert(Belay.InvalidParams.selector);
         rb.register(A.WAVAX, A.USDC, trigger, target, 50, 200, 0); // maxSeize == 0
 
-        vm.expectRevert(RescueBid.InvalidParams.selector);
+        vm.expectRevert(Belay.InvalidParams.selector);
         rb.register(A.USDC, A.USDC, trigger, target, 50, 200, seize); // collateral == debt
 
         // The health-improvement guard is (1 + maxBonus) * LT_col < 1. With WAVAX LT = 86%,
@@ -350,10 +350,10 @@ contract RescueBidTest is Test {
         _setupBorrower(7_800);
         _fundKeeper();
 
-        RescueBid.Quote memory q = rb.quote(borrower);
+        Belay.Quote memory q = rb.quote(borrower);
 
         vm.prank(keeper);
-        vm.expectRevert(RescueBid.Slippage.selector);
+        vm.expectRevert(Belay.Slippage.selector);
         rb.rescue(borrower, q.maxRepay, q.keeperCollateralOut * 2);
     }
 
@@ -371,11 +371,11 @@ contract RescueBidTest is Test {
         );
         assertLt(_hf(borrower), 0.877e18, "HF below 0.877 after a 40% drop");
 
-        RescueBid.Quote memory qCrash = rb.quote(borrower);
+        Belay.Quote memory qCrash = rb.quote(borrower);
         assertFalse(qCrash.rescuable, "rescue cannot help, Aave liquidation path applies");
 
         vm.prank(keeper);
-        vm.expectRevert(RescueBid.NotRescuable.selector);
+        vm.expectRevert(Belay.NotRescuable.selector);
         rb.rescue(borrower, type(uint256).max, 0);
 
         vm.clearMockedCalls();
@@ -384,7 +384,7 @@ contract RescueBidTest is Test {
         vm.mockCall(
             A.ORACLE, abi.encodeWithSelector(IAaveOracle.getAssetPrice.selector, A.WAVAX), abi.encode(price * 92 / 100)
         );
-        RescueBid.Quote memory qDip = rb.quote(borrower);
+        Belay.Quote memory qDip = rb.quote(borrower);
         assertTrue(qDip.rescuable, "still rescuable after a mild 8% drop");
         assertGe(qDip.bonusBps, 170, "bonus near maxBonus");
         assertLe(qDip.bonusBps, 200, "bonus within the cap");
@@ -412,8 +412,8 @@ contract RescueBidTest is Test {
         _approveAndRegister(low);
         _approveAndRegister(high);
 
-        RescueBid.Quote memory qLow = rb.quote(low);
-        RescueBid.Quote memory qHigh = rb.quote(high);
+        Belay.Quote memory qLow = rb.quote(low);
+        Belay.Quote memory qHigh = rb.quote(high);
         if (!qLow.rescuable || !qHigh.rescuable) return;
 
         assertGe(qLow.bonusBps, 50, "bonus >= minBonus");
@@ -433,20 +433,20 @@ contract RescueBidTest is Test {
     // ------------------------------------------------------------------ 14
 
     function test_constructor_reverts() public {
-        vm.expectRevert(RescueBid.InvalidParams.selector);
-        new RescueBid(IPool(address(0)), IAaveOracle(A.ORACLE), treasury, 1_000);
+        vm.expectRevert(Belay.InvalidParams.selector);
+        new Belay(IPool(address(0)), IAaveOracle(A.ORACLE), treasury, 1_000);
 
-        vm.expectRevert(RescueBid.InvalidParams.selector);
-        new RescueBid(IPool(A.POOL), IAaveOracle(address(0)), treasury, 1_000);
+        vm.expectRevert(Belay.InvalidParams.selector);
+        new Belay(IPool(A.POOL), IAaveOracle(address(0)), treasury, 1_000);
 
-        vm.expectRevert(RescueBid.InvalidParams.selector);
-        new RescueBid(IPool(A.POOL), IAaveOracle(A.ORACLE), address(0), 1_000);
+        vm.expectRevert(Belay.InvalidParams.selector);
+        new Belay(IPool(A.POOL), IAaveOracle(A.ORACLE), address(0), 1_000);
 
-        vm.expectRevert(RescueBid.InvalidParams.selector);
-        new RescueBid(IPool(A.POOL), IAaveOracle(A.ORACLE), treasury, 5_001);
+        vm.expectRevert(Belay.InvalidParams.selector);
+        new Belay(IPool(A.POOL), IAaveOracle(A.ORACLE), treasury, 5_001);
 
         // 5000 bps is the inclusive ceiling.
-        RescueBid edge = new RescueBid(IPool(A.POOL), IAaveOracle(A.ORACLE), treasury, 5_000);
+        Belay edge = new Belay(IPool(A.POOL), IAaveOracle(A.ORACLE), treasury, 5_000);
         assertEq(edge.PROTOCOL_FEE_BPS(), 5_000, "5000 bps accepted");
     }
 
@@ -460,7 +460,7 @@ contract RescueBidTest is Test {
         vm.prank(borrower);
         rb.register(A.WAVAX, A.USDC, 12000, 14500, 50, 200, uint128(cap));
 
-        RescueBid.Quote memory q = rb.quote(borrower);
+        Belay.Quote memory q = rb.quote(borrower);
         assertTrue(q.rescuable, "rescuable within the cap");
         assertLe(q.keeperCollateralOut + q.protocolFee, cap, "quote respects the seize cap");
 

@@ -7,7 +7,7 @@ import {ReentrancyGuard} from "openzeppelin-contracts/utils/ReentrancyGuard.sol"
 import {Math} from "openzeppelin-contracts/utils/math/Math.sol";
 import {IPool, IAaveOracle} from "./interfaces/IAaveV3.sol";
 
-/// @title RescueBid
+/// @title Belay
 /// @notice Pre-liquidation rescue market for Aave V3 borrowers.
 /// A borrower registers a rule (trigger HF, target HF, bonus range) and grants a limited aToken approval.
 /// When the borrower's health factor falls below the trigger, any keeper can repay part of the borrower's
@@ -15,7 +15,7 @@ import {IPool, IAaveOracle} from "./interfaces/IAaveV3.sol";
 /// `minBonus` at the trigger to `maxBonus` at HF = 1.00. The rescue stops at the target HF, so the position
 /// stays open and the borrower pays 0.5-2% instead of Aave's liquidation penalty.
 /// @dev Zero custody: no user funds stay in this contract after a call. No admin, no upgrade, no pause.
-contract RescueBid is ReentrancyGuard {
+contract Belay is ReentrancyGuard {
     using SafeERC20 for IERC20;
 
     struct Rule {
@@ -40,6 +40,7 @@ contract RescueBid is ReentrancyGuard {
 
     uint256 internal constant BPS = 10_000;
     uint256 internal constant WAD = 1e18;
+    string public constant PROTOCOL = "Belay";
     /// @notice HF floor of the bonus curve (1.00).
     uint256 public constant FLOOR_HF_BPS = 10_000;
     /// @notice Tolerance above the target HF accepted after a rescue (rounding, interest).

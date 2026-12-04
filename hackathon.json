@@ -10,9 +10,9 @@
     { "name": "Samet", "github": "SmtDcs", "role": "Builder (product, contracts, frontend)" }
   ],
   "links": {
-    "repository": "https://github.com/SmtDcs/rescuebid",
+    "repository": "https://github.com/SmtDcs/belay",
     "demoVideo": "TODO: public link, 2.5 minutes at most",
-    "liveDemo": "https://rescuebid.vercel.app/app",
+    "liveDemo": "https://belay-fi.vercel.app/app",
     "pitchDeck": ""
   },
   "network": "fuji",
@@ -20,32 +20,32 @@
   "l1": null,
   "deployments": [
     {
-      "name": "RescueBid",
-      "role": "Belay's core contract: holds borrowers' rescue rules, quotes at-risk Aave V3 positions and executes keeper rescues (repay debt, transfer collateral plus bonus)",
+      "name": "Belay",
+      "role": "Core contract: holds borrowers' rescue rules, quotes at-risk Aave V3 positions and executes keeper rescues (repay debt, transfer collateral plus bonus)",
       "chainId": 43113,
-      "address": "0x28a8e7c3a02649dc466fea66c1b6f755b417f6b4",
-      "deployTx": "0x31613ee3f070cb2c2fea5273947df1c7600a7c33d075d6e7ca140b48b549ca16",
+      "address": "0x9910d3d88cd9343366f337e546364ac4c302011e",
+      "deployTx": "0x42edf9802793b1d909f93b4d9026575620c0fca18dd526701259531c83ac121d",
       "verified": true
     },
     {
       "name": "FlashRescue",
-      "role": "Zero-capital execution wrapper: borrows Circle USDC via Aave V3 flashLoanSimple, calls RescueBid.rescue(), withdraws WAVAX, swaps via Avalanche-native LFJ V2.2 Liquidity Book (binStep=25), repays the flash loan and sends net USDC profit to the keeper",
+      "role": "Zero-capital execution wrapper: borrows Circle USDC via Aave V3 flashLoanSimple, calls Belay.rescue(), withdraws WAVAX, swaps via Avalanche-native LFJ V2.2 Liquidity Book (binStep=25), repays the flash loan and sends net USDC profit to the keeper",
       "chainId": 43113,
-      "address": "0xa1f0cdf04082ba9d7b7cc6767bb24208604b97ac",
-      "deployTx": "0x24cd89e7ecc2801cfd0fa92b43adcf394387fcecfb3cc773449216c289b4a496",
+      "address": "0xbfb5f09018c23abae4cae4823f5774b32c42c7da",
+      "deployTx": "0x8dc265aa6e750c72a5b225b57ddcbb2559b0eaae5542f0638e329ffda9702b70",
       "verified": true
     }
   ],
   "demoTransactions": [
-    { "what": "Borrower supplies 0.25 WAVAX to Aave V3", "chainId": 43113, "txHash": "0xa55abc9065ffb369bf74def8a9c1d633792216cec86d88b01c852c10e8986e6b" },
-    { "what": "Borrower borrows 1.23387 Circle USDC at 78% LTV (HF 1.1026)", "chainId": 43113, "txHash": "0x54bc27e86547ce594571d17666d86dc00303339349adbe9585d9c2b1254e5589" },
-    { "what": "Borrower gives RescueBid a limited aWAVAX approval", "chainId": 43113, "txHash": "0xa5f5a28c0294082f24d3ee3d9b5b5bdfd0448f9995c328f1a6d7c90b6f18b566" },
-    { "what": "Borrower registers a rescue rule (trigger 1.20, target 1.45, bonus 0.5-2%)", "chainId": 43113, "txHash": "0xaabfd08a1a55ba3d6dab1ec90d0149585bd08025daa04dc8a51b8e42d875cdab" },
-    { "what": "Keeper rescues the position (standard USDC): repays 0.737621 USDC, HF 1.1026 -> 1.4474, bonus 1.23%", "chainId": 43113, "txHash": "0x0e79bb39ec4e29cd00bff2f90cf0358ee161538e381dcdbd452518b7ae757af2" },
+    { "what": "Borrower supplies WAVAX collateral to Aave V3", "chainId": 43113, "txHash": "0x2eef8ceb9b3acc1a7764f9bbe6a796c30b7cf33fc9efff1aab323627531434fb" },
+    { "what": "Borrower gives Belay a limited aWAVAX approval", "chainId": 43113, "txHash": "0x70af4630b837a8e58bc72bf3899e8a9e34bcbde745b703a3ea56aecb44d5669b" },
+    { "what": "Borrower registers a rescue rule (trigger 1.20, target 1.45, bonus 0.5-2%)", "chainId": 43113, "txHash": "0x465d6767243be9fd349f66dde5ec8077845f0aa51fc72e841139f931e05179fd" },
+    { "what": "Borrower draws Circle USDC to ~79% LTV", "chainId": 43113, "txHash": "0x14019e5896fb74d2cbd505a2eb42661c3be05b99122fe162db80acd5b8195a7c" },
+    { "what": "Keeper rescues the position (standard USDC): repays 0.275688 USDC, HF 1.0886 -> 1.4474, bonus 1.33%", "chainId": 43113, "txHash": "0x23366108dc906eb06d931f1d7e5838ba8af94ae05eb618524f98afb405e26f27" },
     { "what": "Create LFJ V2.2 Liquidity Book (CircleUSDC, WAVAX, binStep=25) pair at live oracle price", "chainId": 43113, "txHash": "0x15432cebc8ca18df49de1e8ed128740c57295d8259b1a2059b98cc628c648edc" },
     { "what": "Seed LFJ V2.2 Liquidity Book pool (1.40 Circle USDC + 0.04 WAVAX across 15 bins)", "chainId": 43113, "txHash": "0xa9753e05763ccbbed6fcb40d8bf89ebaa502f49338460a8642eaa39667818cd2" },
-    { "what": "Zero-capital FlashRescue (0 USDC keeper): borrows 0.390965 USDC via Aave flashLoanSimple, rescues via RescueBid, swaps on LFJ V2.2, HF 1.0886 -> 1.4474, bonus 1.33%, +0.002885 USDC net profit", "chainId": 43113, "txHash": "0x0885d07fd2680e216cc14a4cda03504d0d59b4d859abc42af130900284868e35" }
+    { "what": "Zero-capital FlashRescue (0 USDC keeper): borrows 0.275504 USDC via Aave flashLoanSimple, rescues via Belay, swaps on LFJ V2.2, HF 1.0886 -> 1.4474, bonus 1.33%, +0.010615 USDC net profit", "chainId": 43113, "txHash": "0x6d0bea12633a9a8b6fafed09e4ca2e78f97ceeecaea6e8354c90223d8ce1b442" }
   ],
   "mocked": [],
-  "aiTools": "Claude Code (Claude Opus 5.5): mechanism design, RescueBid.sol, co-design of FlashRescue, initial deploy/keeper scripts, README, initial Fuji demo. Claude Sonnet 5.5 (High): AI-assisted security review of FlashRescue.sol (VERDICT: PASS). Gemini 4 Neon (XHigh/High): two AI-assisted security reviews of RescueBid.sol (fixed in aa1f880), co-design and build of FlashRescue.sol, 28-test Foundry suite, LFJ V2.2 setup/flash-keeper scripts, Flash Rescue ($0) frontend and live Fuji flash demo. Gemini 4 Hydrogen: Next.js frontend and landing motion. DeepSeek V4.1 Flash: first draft of RescueBid Foundry tests. Grok: ecosystem research."
+  "aiTools": "Claude Code (Claude Opus 5.5): mechanism design, Belay.sol, co-design of FlashRescue, initial deploy/keeper scripts, README, initial Fuji demo. Claude Sonnet 5.5 (High): AI-assisted security review of FlashRescue.sol (VERDICT: PASS). Gemini 4 Neon (XHigh/High): two AI-assisted security reviews of Belay.sol (fixed in aa1f880), co-design and build of FlashRescue.sol, 28-test Foundry suite, LFJ V2.2 setup/flash-keeper scripts, Flash Rescue ($0) frontend and live Fuji flash demo. Gemini 4 Hydrogen: Next.js frontend and landing motion. DeepSeek V4.1 Flash: first draft of Belay Foundry tests. Grok: ecosystem research."
 }

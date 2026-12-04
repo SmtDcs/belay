@@ -6,7 +6,7 @@ import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
 import {IPool, IAaveOracle, IWAVAX} from "../src/interfaces/IAaveV3.sol";
 import {FujiAddresses as A} from "./FujiAddresses.sol";
 
-/// @notice Spike: proves the three Aave V3 (Fuji, Pool revision 5) behaviours RescueBid relies on.
+/// @notice Spike: proves the three Aave V3 (Fuji, Pool revision 5) behaviours Belay relies on.
 ///  1. `repay` with an amount larger than the debt only pulls the debt and returns the amount actually repaid.
 ///  2. After a third party repays part of the debt, `aToken.transferFrom(user -> x)` works and Aave enforces HF >= 1.
 ///  3. When the debt is fully repaid, `getUserAccountData` reports HF = type(uint256).max.

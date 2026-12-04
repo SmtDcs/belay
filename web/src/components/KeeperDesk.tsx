@@ -15,8 +15,8 @@ import {
   flashRescueAbi,
   fujiConfig,
   isFlashRescueDeployed,
-  isRescueBidDeployed,
-  rescueBidAbi,
+  isBelayDeployed,
+  belayAbi,
 } from "@/config/abis";
 import { DEMO_BORROWER } from "@/config/demo";
 import {
@@ -86,7 +86,7 @@ export function KeeperDesk({
   const [txMeta, setTxMeta] = useState<LocalRescueMeta>(IDLE_META);
 
   const isWrongChain = isConnected && chainId !== fujiConfig.chainId;
-  const canTransact = isRescueBidDeployed && isConnected && !isWrongChain;
+  const canTransact = isBelayDeployed && isConnected && !isWrongChain;
 
   const { data: usdcBalance, refetch: refetchUsdcBalance } = useReadContract({
     address: fujiConfig.usdc,
@@ -102,16 +102,16 @@ export function KeeperDesk({
       address: fujiConfig.usdc,
       abi: erc20Abi,
       functionName: "allowance",
-      args: address ? [address, fujiConfig.rescueBid] : undefined,
+      args: address ? [address, fujiConfig.belay] : undefined,
       chainId: fujiConfig.chainId,
-      query: { enabled: isRescueBidDeployed && Boolean(address) },
+      query: { enabled: isBelayDeployed && Boolean(address) },
     });
 
   const quoteContracts = useMemo(
     () =>
       borrowers.map((b) => ({
-        address: fujiConfig.rescueBid,
-        abi: rescueBidAbi,
+        address: fujiConfig.belay,
+        abi: belayAbi,
         functionName: "quote" as const,
         args: [b.user] as const,
         chainId: fujiConfig.chainId,
@@ -126,7 +126,7 @@ export function KeeperDesk({
   } = useReadContracts({
     contracts: quoteContracts,
     query: {
-      enabled: isRescueBidDeployed && borrowers.length > 0,
+      enabled: isBelayDeployed && borrowers.length > 0,
     },
   });
 
@@ -147,7 +147,7 @@ export function KeeperDesk({
       contracts: flashPreviewContracts,
       query: {
         enabled:
-          isRescueBidDeployed && isFlashRescueDeployed && borrowers.length > 0,
+          isBelayDeployed && isFlashRescueDeployed && borrowers.length > 0,
       },
     });
 
@@ -243,7 +243,7 @@ export function KeeperDesk({
           address: fujiConfig.usdc,
           abi: erc20Abi,
           functionName: "approve",
-          args: [fujiConfig.rescueBid, quote.maxRepay],
+          args: [fujiConfig.belay, quote.maxRepay],
           account: address,
         });
         setTxMeta((prev) => ({
@@ -274,8 +274,8 @@ export function KeeperDesk({
         confirmedLabel: `Rescued ${shortenAddress(user)} successfully.`,
       });
       const simRescue = await publicClient.simulateContract({
-        address: fujiConfig.rescueBid,
-        abi: rescueBidAbi,
+        address: fujiConfig.belay,
+        abi: belayAbi,
         functionName: "rescue",
         args: [user, quote.maxRepay, minCollateralOut],
         account: address,
@@ -455,14 +455,14 @@ export function KeeperDesk({
               void refetchQuotes();
               void refetchFlashPreviews();
             }}
-            disabled={!isRescueBidDeployed || isLoadingLogs}
+            disabled={!isBelayDeployed || isLoadingLogs}
             className="rounded-lg border border-[#dcdcdc] bg-[#fafafa] px-3 py-1.5 text-xs font-medium text-[#2b2b2b] transition-colors hover:border-[#2b2b2b] hover:bg-white disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isLoadingLogs ? "Scanning…" : "Refresh"}
           </button>
         </div>
 
-        {!isRescueBidDeployed ? (
+        {!isBelayDeployed ? (
           <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900">
             Protection contract is not configured for this network yet.
           </div>
@@ -704,7 +704,7 @@ export function KeeperDesk({
           </>
         )}
 
-        {!isConnected && isRescueBidDeployed && borrowers.length > 0 && (
+        {!isConnected && isBelayDeployed && borrowers.length > 0 && (
           <p className="mt-3 text-xs text-[#6e6e6e]">
             Connect a wallet to execute rescues. Flash Rescue needs only AVAX
             gas; standard Rescue uses wallet USDC.

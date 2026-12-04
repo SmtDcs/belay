@@ -4,8 +4,8 @@ import {
   flashRescueAbi,
   fujiConfig,
   isFlashRescueDeployed,
-  isRescueBidDeployed,
-  rescueBidAbi,
+  isBelayDeployed,
+  belayAbi,
 } from "@/config/abis";
 
 // The official Fuji RPC caps eth_getLogs at 100 blocks; publicnode serves wide ranges, so event scans use it.
@@ -54,7 +54,7 @@ export interface RescuedEventEntry {
   flash?: FlashRescueDetails;
 }
 
-export interface RescueBidLogsResult {
+export interface BelayLogsResult {
   borrowers: ActiveBorrowerEvent[];
   rescues: RescuedEventEntry[];
   latestBlock: bigint;
@@ -93,8 +93,8 @@ function isAfter(
   return aIndex > bIndex;
 }
 
-export async function fetchRescueBidLogs(): Promise<RescueBidLogsResult> {
-  if (!isRescueBidDeployed) {
+export async function fetchBelayLogs(): Promise<BelayLogsResult> {
+  if (!isBelayDeployed) {
     return {
       borrowers: [],
       rescues: [],
@@ -118,13 +118,13 @@ export async function fetchRescueBidLogs(): Promise<RescueBidLogsResult> {
   const unregisteredRaw: { user: Address; blockNumber: bigint; logIndex: number }[] = [];
   const rescuesRaw: RescuedEventEntry[] = [];
 
-  const registeredEvent = rescueBidAbi.find(
+  const registeredEvent = belayAbi.find(
     (item) => item.type === "event" && item.name === "Registered",
   )!;
-  const unregisteredEvent = rescueBidAbi.find(
+  const unregisteredEvent = belayAbi.find(
     (item) => item.type === "event" && item.name === "Unregistered",
   )!;
-  const rescuedEvent = rescueBidAbi.find(
+  const rescuedEvent = belayAbi.find(
     (item) => item.type === "event" && item.name === "Rescued",
   )!;
 
@@ -134,19 +134,19 @@ export async function fetchRescueBidLogs(): Promise<RescueBidLogsResult> {
       batch.map(async ({ fromBlock, toBlock }) => {
         const [regLogs, unregLogs, resLogs] = await Promise.all([
           logsClient.getLogs({
-            address: fujiConfig.rescueBid,
+            address: fujiConfig.belay,
             event: registeredEvent,
             fromBlock,
             toBlock,
           }),
           logsClient.getLogs({
-            address: fujiConfig.rescueBid,
+            address: fujiConfig.belay,
             event: unregisteredEvent,
             fromBlock,
             toBlock,
           }),
           logsClient.getLogs({
-            address: fujiConfig.rescueBid,
+            address: fujiConfig.belay,
             event: rescuedEvent,
             fromBlock,
             toBlock,
@@ -327,7 +327,7 @@ export async function fetchRescueBidLogs(): Promise<RescueBidLogsResult> {
         if (flash) entry.flash = flash;
       }
     } catch {
-      // Keep RescueBid history and Keeper Desk working even if FlashRescued log scan fails
+      // Keep Belay history and Keeper Desk working even if FlashRescued log scan fails
     }
   }
 

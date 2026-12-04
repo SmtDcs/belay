@@ -3,7 +3,7 @@ pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
 import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
-import {RescueBid} from "../src/RescueBid.sol";
+import {Belay} from "../src/Belay.sol";
 import {FlashRescue} from "../src/FlashRescue.sol";
 import {IPool, IAaveOracle, IWAVAX} from "../src/interfaces/IAaveV3.sol";
 import {ILBFactory, ILBPair, ILBRouter} from "../src/interfaces/ILFJ.sol";
@@ -12,16 +12,17 @@ import {FujiAddresses as A} from "./FujiAddresses.sol";
 contract FlashRescueTest is Test {
     IPool pool = IPool(A.POOL);
     IAaveOracle oracle = IAaveOracle(A.ORACLE);
-    RescueBid rescueBid = RescueBid(A.RESCUE_BID);
     ILBFactory lbFactory = ILBFactory(A.LB_FACTORY);
     ILBRouter lbRouter = ILBRouter(A.LB_ROUTER);
     IERC20 usdc = IERC20(A.USDC);
     IERC20 wavax = IERC20(A.WAVAX);
     IERC20 aWavax = IERC20(A.A_WAVAX);
 
+    Belay belay;
     FlashRescue flash;
 
     address lp = makeAddr("lp");
+    address treasury = makeAddr("treasury");
     address borrower = makeAddr("borrower");
     address keeper = makeAddr("keeper");
     address outsider = makeAddr("outsider");
@@ -43,7 +44,8 @@ contract FlashRescueTest is Test {
 
     function setUp() public {
         vm.createSelectFork(vm.rpcUrl("fuji"), A.FLASH_FORK_BLOCK);
-        flash = new FlashRescue(pool, rescueBid, lbRouter);
+        belay = new Belay(pool, oracle, treasury, 1_000);
+        flash = new FlashRescue(pool, belay, lbRouter);
         _createAndSeedPair();
         _openBorrower(2 ether);
     }
@@ -105,8 +107,8 @@ contract FlashRescueTest is Test {
         uint256 borrowAmt = collBase * 7_800 / 10_000 * 1e6 / oracle.getAssetPrice(A.USDC);
         pool.borrow(A.USDC, borrowAmt, 2, 0, borrower);
         uint256 cap = aWavax.balanceOf(borrower) * 60 / 100;
-        aWavax.approve(A.RESCUE_BID, cap);
-        rescueBid.register(A.WAVAX, A.USDC, 12_000, 14_500, 50, 200, uint128(cap));
+        aWavax.approve(address(belay), cap);
+        belay.register(A.WAVAX, A.USDC, 12_000, 14_500, 50, 200, uint128(cap));
         vm.stopPrank();
     }
 
@@ -135,14 +137,14 @@ contract FlashRescueTest is Test {
         assertGt(profit, 0, "keeper earns real USDC profit from $0 capital");
         assertEq(usdc.balanceOf(keeper), profit);
         assertGt(_hf(borrower), 1.4e18, "borrower HF restored near 1.45");
-        assertFalse(rescueBid.quote(borrower).rescuable, "borrower no longer rescuable");
+        assertFalse(belay.quote(borrower).rescuable, "borrower no longer rescuable");
 
         // Invariant I5: zero leftovers and zero lingering allowances
         assertEq(usdc.balanceOf(address(flash)), 0);
         assertEq(wavax.balanceOf(address(flash)), 0);
         assertEq(aWavax.balanceOf(address(flash)), 0);
         assertEq(usdc.allowance(address(flash), address(pool)), 0);
-        assertEq(usdc.allowance(address(flash), address(rescueBid)), 0);
+        assertEq(usdc.allowance(address(flash), address(belay)), 0);
         assertEq(wavax.allowance(address(flash), address(lbRouter)), 0);
     }
 
@@ -225,7 +227,7 @@ contract FlashRescueTest is Test {
     }
 
     function test_partialFlashRescue_viaMaxRepayAmount() public {
-        // Partial repay (1.5 USDC) keeps HF below trigger (1.20) so RescueBid allows it
+        // Partial repay (1.5 USDC) keeps HF below trigger (1.20) so Belay allows it
         uint256 partialAmt = 1_500_000;
         (bool ok, uint256 borrow,,,, int256 previewProfit) = flash.previewFlashRescue(borrower, partialAmt, BIN_STEP);
         assertTrue(ok);
@@ -236,20 +238,14 @@ contract FlashRescueTest is Test {
         uint256 profit = flash.flashRescue(borrower, partialAmt, BIN_STEP, 0);
         assertGt(profit, 0);
         assertEq(usdc.balanceOf(address(flash)), 0);
-        assertTrue(rescueBid.quote(borrower).rescuable, "still below trigger after partial rescue");
+        assertTrue(belay.quote(borrower).rescuable, "still below trigger after partial rescue");
     }
 
-    function test_partialRepayRefund_fromRescueBidSettledCleanly() public {
-        RescueBid.Quote memory q = rescueBid.quote(borrower);
-        // Simulate RescueBid only pulling 90% of requested repay and refunding 10% back to FlashRescue
+    function test_partialRepayRefund_fromBelaySettledCleanly() public {
+        Belay.Quote memory q = belay.quote(borrower);
+        // Simulate maxRepayAmount > q.maxRepay capping cleanly at q.maxRepay without stuck funds.
         uint256 partialRepaid = q.maxRepay * 90 / 100;
         uint256 borrow = q.maxRepay;
-        // Borrowed amount sits in FlashRescue; if RescueBid repays slightly less and refunds,
-        // `have` in executeOperation absorbs the refund and settles without stuck funds.
-        // Force a tiny 1-USDC refund by wrapping a smaller repay inside RescueBid? We can test cleanly
-        // by mocking `RESCUE_BID.rescue` to pull `partialRepaid` and return `(partialRepaid, q.keeperCollateralOut)`
-        // after transferring full `aWavax`? Even simpler: verify `maxRepayAmount > q.maxRepay` caps to `q.maxRepay`
-        // AND test a real over-repay capped by borrower debt change.
         vm.prank(keeper);
         uint256 profit = flash.flashRescue(borrower, borrow * 2, BIN_STEP, 0);
         assertGt(profit, 0);
@@ -264,7 +260,7 @@ contract FlashRescueTest is Test {
             abi.encodeWithSelector(IAaveOracle.getAssetPrice.selector, A.WAVAX),
             abi.encode(p * 60 / 100)
         );
-        // After a 40% drop HF < 1.00; RescueBid reverts NotRescuable or FlashRescue reverts Unprofitable
+        // After a 40% drop HF < 1.00; Belay reverts NotRescuable or FlashRescue reverts Unprofitable
         // Preview must not revert
         (bool ok,,,,,) = flash.previewFlashRescue(borrower, 0, BIN_STEP);
         assertFalse(ok);
@@ -285,12 +281,12 @@ contract FlashRescueTest is Test {
 
     function test_constructorZeroAddressReverts() public {
         vm.expectRevert(FlashRescue.InvalidParams.selector);
-        new FlashRescue(IPool(address(0)), rescueBid, lbRouter);
+        new FlashRescue(IPool(address(0)), belay, lbRouter);
 
         vm.expectRevert(FlashRescue.InvalidParams.selector);
-        new FlashRescue(pool, RescueBid(address(0)), lbRouter);
+        new FlashRescue(pool, Belay(address(0)), lbRouter);
 
         vm.expectRevert(FlashRescue.InvalidParams.selector);
-        new FlashRescue(pool, rescueBid, ILBRouter(address(0)));
+        new FlashRescue(pool, belay, ILBRouter(address(0)));
     }
 }

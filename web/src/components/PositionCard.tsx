@@ -6,8 +6,8 @@ import {
   aavePoolAbi,
   erc20Abi,
   fujiConfig,
-  isRescueBidDeployed,
-  rescueBidAbi,
+  isBelayDeployed,
+  belayAbi,
 } from "@/config/abis";
 import {
   formatBpsPercent,
@@ -68,13 +68,13 @@ export function PositionCard({
   });
 
   const { data: currentRule } = useReadContract({
-    address: fujiConfig.rescueBid,
-    abi: rescueBidAbi,
+    address: fujiConfig.belay,
+    abi: belayAbi,
     functionName: "getRule",
     args: readAddress ? [readAddress] : undefined,
     chainId: fujiConfig.chainId,
     query: {
-      enabled: isRescueBidDeployed && Boolean(readAddress),
+      enabled: isBelayDeployed && Boolean(readAddress),
     },
   });
 
@@ -82,10 +82,10 @@ export function PositionCard({
     address: fujiConfig.aWavax,
     abi: erc20Abi,
     functionName: "allowance",
-    args: readAddress ? [readAddress, fujiConfig.rescueBid] : undefined,
+    args: readAddress ? [readAddress, fujiConfig.belay] : undefined,
     chainId: fujiConfig.chainId,
     query: {
-      enabled: isRescueBidDeployed && Boolean(readAddress),
+      enabled: isBelayDeployed && Boolean(readAddress),
     },
   });
 
@@ -160,7 +160,7 @@ export function PositionCard({
             <h2 className="text-base font-semibold tracking-[-0.02em] text-[#2b2b2b]">
               Aave V3 Position
             </h2>
-            {Boolean(readAddress) && isRescueBidDeployed && (
+            {Boolean(readAddress) && isBelayDeployed && (
               <span
                 className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
                   currentRule?.active

@@ -9,7 +9,7 @@ const NAV_LINKS = [
   { href: "#simulator", label: "Simulator", external: false },
   { href: "#security", label: "Security", external: false },
   {
-    href: "https://github.com/SmtDcs/rescuebid",
+    href: "https://github.com/SmtDcs/belay",
     label: "GitHub",
     external: true,
   },

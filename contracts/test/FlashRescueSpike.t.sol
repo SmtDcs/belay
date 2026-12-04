@@ -4,29 +4,29 @@ pragma solidity ^0.8.24;
 import {Test, console2} from "forge-std/Test.sol";
 import {IERC20} from "openzeppelin-contracts/token/ERC20/IERC20.sol";
 import {SafeERC20} from "openzeppelin-contracts/token/ERC20/utils/SafeERC20.sol";
-import {RescueBid} from "../src/RescueBid.sol";
+import {Belay} from "../src/Belay.sol";
 import {IPool, IAaveOracle, IWAVAX, IFlashLoanSimpleReceiver} from "../src/interfaces/IAaveV3.sol";
 import {ILBFactory, ILBPair, ILBRouter} from "../src/interfaces/ILFJ.sol";
 import {FujiAddresses as A} from "./FujiAddresses.sol";
 
 /// @notice Minimal spike receiver proving zero-capital flash rescue works end-to-end on Fuji fork
-/// using live Aave V3 flashLoanSimple + live RescueBid + newly created LFJ V2.2 binStep=25 pool.
+/// using live Aave V3 flashLoanSimple + Belay + newly created LFJ V2.2 binStep=25 pool.
 contract SpikeFlashReceiver is IFlashLoanSimpleReceiver {
     using SafeERC20 for IERC20;
 
     IPool public immutable POOL;
-    RescueBid public immutable RESCUE_BID;
+    Belay public immutable BELAY;
     ILBRouter public immutable LB_ROUTER;
 
-    constructor(IPool pool, RescueBid rescueBid, ILBRouter lbRouter) {
+    constructor(IPool pool, Belay belay, ILBRouter lbRouter) {
         POOL = pool;
-        RESCUE_BID = rescueBid;
+        BELAY = belay;
         LB_ROUTER = lbRouter;
     }
 
     function run(address user, uint16 binStep) external returns (uint256 profit) {
-        RescueBid.Rule memory r = RESCUE_BID.getRule(user);
-        RescueBid.Quote memory q = RESCUE_BID.quote(user);
+        Belay.Rule memory r = BELAY.getRule(user);
+        Belay.Quote memory q = BELAY.quote(user);
         require(r.active && q.rescuable, "not rescuable");
         POOL.flashLoanSimple(address(this), r.debt, q.maxRepay, abi.encode(user, binStep), 0);
         profit = IERC20(r.debt).balanceOf(address(this));
@@ -41,12 +41,12 @@ contract SpikeFlashReceiver is IFlashLoanSimpleReceiver {
         require(msg.sender == address(POOL), "not pool");
         require(initiator == address(this), "bad initiator");
         (address user, uint16 binStep) = abi.decode(params, (address, uint16));
-        RescueBid.Rule memory r = RESCUE_BID.getRule(user);
+        Belay.Rule memory r = BELAY.getRule(user);
         require(asset == r.debt, "bad asset");
 
-        IERC20(r.debt).forceApprove(address(RESCUE_BID), amount);
-        RESCUE_BID.rescue(user, amount, 0);
-        IERC20(r.debt).forceApprove(address(RESCUE_BID), 0);
+        IERC20(r.debt).forceApprove(address(BELAY), amount);
+        BELAY.rescue(user, amount, 0);
+        IERC20(r.debt).forceApprove(address(BELAY), 0);
 
         POOL.withdraw(r.collateral, type(uint256).max, address(this));
         uint256 collBal = IERC20(r.collateral).balanceOf(address(this));
@@ -80,7 +80,7 @@ contract SpikeFlashReceiver is IFlashLoanSimpleReceiver {
 contract FlashRescueSpikeTest is Test {
     IPool pool = IPool(A.POOL);
     IAaveOracle oracle = IAaveOracle(A.ORACLE);
-    RescueBid rescueBid = RescueBid(A.RESCUE_BID);
+    Belay belay;
     ILBFactory lbFactory = ILBFactory(A.LB_FACTORY);
     ILBRouter lbRouter = ILBRouter(A.LB_ROUTER);
     IERC20 usdc = IERC20(A.USDC);
@@ -88,6 +88,7 @@ contract FlashRescueSpikeTest is Test {
     IERC20 aWavax = IERC20(A.A_WAVAX);
 
     address lp = makeAddr("lp");
+    address treasury = makeAddr("treasury");
     address borrower = makeAddr("borrower");
     address keeper = makeAddr("keeper");
 
@@ -97,6 +98,7 @@ contract FlashRescueSpikeTest is Test {
 
     function setUp() public {
         vm.createSelectFork(vm.rpcUrl("fuji"), A.FLASH_FORK_BLOCK);
+        belay = new Belay(pool, oracle, treasury, 1_000);
     }
 
     function _createAndSeedPair() internal returns (ILBPair pair) {
@@ -158,7 +160,7 @@ contract FlashRescueSpikeTest is Test {
         console2.log("Created LFJ V2.2 pair", address(pair));
         console2.log("Oracle WAVAX (1e8)", oracle.getAssetPrice(A.WAVAX));
 
-        // Borrower opens 2 WAVAX position at 78% LTV on live Aave V3 + registers on live RescueBid
+        // Borrower opens 2 WAVAX position at 78% LTV on live Aave V3 + registers on Belay
         vm.deal(borrower, 3 ether);
         vm.startPrank(borrower);
         IWAVAX(A.WAVAX).deposit{value: 2 ether}();
@@ -169,14 +171,14 @@ contract FlashRescueSpikeTest is Test {
         pool.borrow(A.USDC, borrowAmt, 2, 0, borrower);
         uint256 aBal = aWavax.balanceOf(borrower);
         uint256 cap = aBal * 60 / 100;
-        aWavax.approve(A.RESCUE_BID, cap);
-        rescueBid.register(A.WAVAX, A.USDC, 12_000, 14_500, 50, 200, uint128(cap));
+        aWavax.approve(address(belay), cap);
+        belay.register(A.WAVAX, A.USDC, 12_000, 14_500, 50, 200, uint128(cap));
         vm.stopPrank();
 
         (,,,,, uint256 hfBefore) = pool.getUserAccountData(borrower);
         console2.log("Borrower HF before", hfBefore);
 
-        SpikeFlashReceiver receiver = new SpikeFlashReceiver(pool, rescueBid, lbRouter);
+        SpikeFlashReceiver receiver = new SpikeFlashReceiver(pool, belay, lbRouter);
         assertEq(usdc.balanceOf(keeper), 0, "keeper starts with 0 USDC");
 
         vm.prank(keeper);

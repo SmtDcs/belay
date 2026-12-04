@@ -19,7 +19,7 @@ export function LandingFooter() {
             Launch App
           </Link>
           <a
-            href="https://github.com/SmtDcs/rescuebid"
+            href="https://github.com/SmtDcs/belay"
             target="_blank"
             rel="noopener noreferrer"
             className="belay-link text-[14px]"
@@ -31,7 +31,7 @@ export function LandingFooter() {
         {/* 36x36 hairline icon tiles */}
         <div className="flex items-center gap-3 pt-4">
           <a
-            href="https://github.com/SmtDcs/rescuebid"
+            href="https://github.com/SmtDcs/belay"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="GitHub repository"
@@ -42,7 +42,7 @@ export function LandingFooter() {
             </svg>
           </a>
           <a
-            href="https://testnet.snowtrace.io/address/0x28a8e7c3a02649dc466fea66c1b6f755b417f6b4"
+            href="https://testnet.snowtrace.io/address/0x9910d3d88cd9343366f337e546364ac4c302011e"
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Snowtrace contract"
@@ -67,15 +67,15 @@ export function LandingFooter() {
             App
           </Link>
           <a
-            href="https://testnet.snowtrace.io/address/0x28a8e7c3a02649dc466fea66c1b6f755b417f6b4"
+            href="https://testnet.snowtrace.io/address/0x9910d3d88cd9343366f337e546364ac4c302011e"
             target="_blank"
             rel="noopener noreferrer"
             className="transition-colors hover:text-[#2b2b2b]"
           >
-            RescueBid
+            Belay
           </a>
           <a
-            href="https://testnet.snowtrace.io/address/0xa1f0cdf04082ba9d7b7cc6767bb24208604b97ac"
+            href="https://testnet.snowtrace.io/address/0xbfb5f09018c23abae4cae4823f5774b32c42c7da"
             target="_blank"
             rel="noopener noreferrer"
             className="transition-colors hover:text-[#2b2b2b]"
@@ -83,7 +83,7 @@ export function LandingFooter() {
             FlashRescue
           </a>
           <a
-            href="https://github.com/SmtDcs/rescuebid"
+            href="https://github.com/SmtDcs/belay"
             target="_blank"
             rel="noopener noreferrer"
             className="transition-colors hover:text-[#2b2b2b]"
@@ -91,7 +91,7 @@ export function LandingFooter() {
             GitHub
           </a>
           <a
-            href="https://github.com/SmtDcs/rescuebid/blob/main/LICENSE"
+            href="https://github.com/SmtDcs/belay/blob/main/LICENSE"
             target="_blank"
             rel="noopener noreferrer"
             className="transition-colors hover:text-[#2b2b2b]"

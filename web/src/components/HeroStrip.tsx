@@ -5,7 +5,7 @@ import {
   aaveOracleAbi,
   fujiConfig,
   isFlashRescueDeployed,
-  isRescueBidDeployed,
+  isBelayDeployed,
 } from "@/config/abis";
 import { DEMO_BORROWER } from "@/config/demo";
 import { formatUsdBase, getAddressUrl, shortenAddress } from "@/lib/format";
@@ -55,17 +55,17 @@ export function HeroStrip({
             <span className="text-[#8a8a8a]">vs 5–9% Liq.</span>
           </span>
 
-          {isRescueBidDeployed && (
+          {isBelayDeployed && (
             <>
               <span className="hidden h-3.5 w-px bg-[#e5e5e5] sm:inline-block" />
               <div className="hidden items-center gap-2.5 sm:flex">
                 <a
-                  href={getAddressUrl(fujiConfig.rescueBid)}
+                  href={getAddressUrl(fujiConfig.belay)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="font-mono text-[11px] text-[#555555] underline decoration-[#dcdcdc] underline-offset-4 transition-colors hover:text-[#2b2b2b] hover:decoration-[#e41613]"
                 >
-                  RescueBid ↗
+                  Belay ↗
                 </a>
                 {isFlashRescueDeployed && (
                   <a
@@ -121,7 +121,7 @@ export function HeroStrip({
         </div>
       </section>
 
-      {!isRescueBidDeployed && (
+      {!isBelayDeployed && (
         <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2 text-xs text-amber-900">
           Protection contract is not configured for this network yet. Aave V3
           position and oracle reads remain live on Fuji.

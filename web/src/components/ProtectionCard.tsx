@@ -14,8 +14,8 @@ import {
   aavePoolAbi,
   erc20Abi,
   fujiConfig,
-  isRescueBidDeployed,
-  rescueBidAbi,
+  isBelayDeployed,
+  belayAbi,
 } from "@/config/abis";
 import { parseErrorMessage } from "@/lib/format";
 import { TxStatusBanner, type TxStatusState } from "./TxStatusBanner";
@@ -150,7 +150,7 @@ export function ProtectionCard({
   const readAddress = viewAddress ?? address;
   const isWrongChain = isConnected && chainId !== fujiConfig.chainId;
   const canTransact =
-    isRescueBidDeployed && isConnected && !isWrongChain && !previewing;
+    isBelayDeployed && isConnected && !isWrongChain && !previewing;
 
   const { data: accountData } = useReadContract({
     address: fujiConfig.pool,
@@ -170,13 +170,13 @@ export function ProtectionCard({
   });
 
   const { data: currentRule, refetch: refetchRule } = useReadContract({
-    address: fujiConfig.rescueBid,
-    abi: rescueBidAbi,
+    address: fujiConfig.belay,
+    abi: belayAbi,
     functionName: "getRule",
     args: readAddress ? [readAddress] : undefined,
     chainId: fujiConfig.chainId,
     query: {
-      enabled: isRescueBidDeployed && Boolean(readAddress),
+      enabled: isBelayDeployed && Boolean(readAddress),
     },
   });
 
@@ -185,10 +185,10 @@ export function ProtectionCard({
       address: fujiConfig.aWavax,
       abi: erc20Abi,
       functionName: "allowance",
-      args: readAddress ? [readAddress, fujiConfig.rescueBid] : undefined,
+      args: readAddress ? [readAddress, fujiConfig.belay] : undefined,
       chainId: fujiConfig.chainId,
       query: {
-        enabled: isRescueBidDeployed && Boolean(readAddress),
+        enabled: isBelayDeployed && Boolean(readAddress),
       },
     },
   );
@@ -326,7 +326,7 @@ export function ProtectionCard({
         address: fujiConfig.aWavax,
         abi: erc20Abi,
         functionName: "approve",
-        args: [fujiConfig.rescueBid, parsedApproval],
+        args: [fujiConfig.belay, parsedApproval],
         account: address,
       });
       setTxMeta((prev) => ({
@@ -368,8 +368,8 @@ export function ProtectionCard({
         confirmedLabel: "Belay protection enabled.",
       });
       const sim = await publicClient.simulateContract({
-        address: fujiConfig.rescueBid,
-        abi: rescueBidAbi,
+        address: fujiConfig.belay,
+        abi: belayAbi,
         functionName: "register",
         args: [
           fujiConfig.wavax,
@@ -425,8 +425,8 @@ export function ProtectionCard({
           confirmedLabel: "Protection disabled.",
         });
         const simUnreg = await publicClient.simulateContract({
-          address: fujiConfig.rescueBid,
-          abi: rescueBidAbi,
+          address: fujiConfig.belay,
+          abi: belayAbi,
           functionName: "unregister",
           account: address,
         });
@@ -465,7 +465,7 @@ export function ProtectionCard({
           address: fujiConfig.aWavax,
           abi: erc20Abi,
           functionName: "approve",
-          args: [fujiConfig.rescueBid, 0n],
+          args: [fujiConfig.belay, 0n],
           account: address,
         });
         setTxMeta((prev) => ({
@@ -515,7 +515,7 @@ export function ProtectionCard({
         </div>
       </div>
 
-      {!isRescueBidDeployed ? (
+      {!isBelayDeployed ? (
         <div className="mt-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-xs text-amber-900">
           Protection contract is not configured for this network yet.
         </div>

@@ -1,4 +1,4 @@
-# RescueBid · interfaces (frozen for the frontend and keeper)
+# Belay · interfaces (frozen for the frontend and keeper)
 
 Network: Avalanche Fuji (chainId 43113). Single source of addresses: `deployments/fuji.json`.
 
@@ -17,7 +17,9 @@ Network: Avalanche Fuji (chainId 43113). Single source of addresses: `deployment
 
 Aave `getUserAccountData(user)` returns `(totalCollateralBase, totalDebtBase, availableBorrowsBase, currentLiquidationThreshold, ltv, healthFactor)`. Base currency = USD with 8 decimals, HF with 18 decimals, thresholds in bps.
 
-## RescueBid
+## Belay
+
+Deployed at `0x9910d3d88cd9343366f337e546364ac4c302011e` (Fuji).
 
 Units: HF and bonus parameters in basis points (HF 1.20 = `12000`, 1.25% = `125`). Token amounts in token units (USDC 6 decimals, aWAVAX 18 decimals).
 
@@ -63,24 +65,24 @@ event Unregistered(address indexed user);
 event Rescued(address indexed user, address indexed keeper, uint256 repaid, uint256 seized, uint256 keeperCollateralOut, uint256 protocolFee, uint256 bonusBps, uint256 hfBefore, uint256 hfAfter);
 ```
 
-Immutables: `POOL`, `ORACLE`, `TREASURY`, `PROTOCOL_FEE_BPS` (1000 = 10% of the bonus). Constants: `MIN_REPAY_BASE`, `HF_TOLERANCE_BPS`, `FLOOR_HF_BPS = 10000`.
+Immutables: `POOL`, `ORACLE`, `TREASURY`, `PROTOCOL_FEE_BPS` (1000 = 10% of the bonus). Constants: `PROTOCOL = "Belay"`, `MIN_REPAY_BASE`, `HF_TOLERANCE_BPS`, `FLOOR_HF_BPS = 10000`.
 
 ### User flow
 1. Borrower has an Aave position (WAVAX collateral, USDC debt).
-2. `aWAVAX.approve(RescueBid, amount)` (limited approval; UI default = one full rescue + 15%).
+2. `aWAVAX.approve(Belay, amount)` (limited approval; UI default = one full rescue + 15%).
 3. `register(WAVAX, USDC, 12000, 14500, 50, 200, maxSeize)`.
-4. Disable: `unregister()` and `aWAVAX.approve(RescueBid, 0)`.
+4. Disable: `unregister()` and `aWAVAX.approve(Belay, 0)`.
 
 ### Keeper flow (standard USDC)
-1. `quote(user)` → if `rescuable`, `USDC.approve(RescueBid, maxRepay)`.
+1. `quote(user)` → if `rescuable`, `USDC.approve(Belay, maxRepay)`.
 2. `rescue(user, maxRepay, keeperCollateralOut * 99 / 100)`.
 3. Keeper receives aWAVAX (can withdraw WAVAX from Aave).
 
 ## FlashRescue
 
-Zero-capital execution wrapper deployed at `0xa1f0cdf04082ba9d7b7cc6767bb24208604b97ac` (Fuji). Allows any keeper with `0 USDC` (AVAX gas only) to execute `RescueBid.rescue()` atomically via Aave V3 `flashLoanSimple` (5 bps fee) and LFJ V2.2 Liquidity Book (`binStep = 25`).
+Zero-capital execution wrapper deployed at `0xbfb5f09018c23abae4cae4823f5774b32c42c7da` (Fuji). Allows any keeper with `0 USDC` (AVAX gas only) to execute `Belay.rescue()` atomically via Aave V3 `flashLoanSimple` (5 bps fee) and LFJ V2.2 Liquidity Book (`binStep = 25`).
 
-Immutables: `POOL`, `RESCUE_BID`, `LB_ROUTER`, `LB_FACTORY`.
+Immutables: `POOL`, `BELAY`, `LB_ROUTER`, `LB_FACTORY`.
 
 ```solidity
 function flashRescue(
@@ -118,4 +120,4 @@ event FlashRescued(
 ### Keeper flow (`$0 USDC` flash rescue / `pnpm keeper:flash`)
 1. `previewFlashRescue(user, 0, 25)` (`maxRepayAmount = 0` uses the full `quote(user).maxRepay`; `binStep = 25` selects the LFJ V2.2 `(CircleUSDC, WAVAX, binStep=25)` pool).
 2. If `ok == true` and `profit > 0`, call `flashRescue(user, 0, 25, 1)`.
-3. Inside `executeOperation`, `FlashRescue` approves `RescueBid` for `repay`, calls `RescueBid.rescue()`, withdraws seized `aWAVAX` to `WAVAX`, swaps via `LBRouter.swapExactTokensForTokens` (`Version.V2_2`), enforces `balanceOf(debt) >= amount + premium + minProfit`, resets all approvals (`RESCUE_BID`, `LB_ROUTER`, `POOL`) to `0`, and sweeps net USDC profit to the keeper.
+3. Inside `executeOperation`, `FlashRescue` approves `Belay` for `repay`, calls `Belay.rescue()`, withdraws seized `aWAVAX` to `WAVAX`, swaps via `LBRouter.swapExactTokensForTokens` (`Version.V2_2`), enforces `balanceOf(debt) >= amount + premium + minProfit`, resets all approvals (`BELAY`, `LB_ROUTER`, `POOL`) to `0`, and sweeps net USDC profit to the keeper.

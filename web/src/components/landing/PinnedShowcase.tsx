@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 
 const SNOWTRACE_TX_URL =
-  "https://testnet.snowtrace.io/tx/0x0e79bb39ec4e29cd00bff2f90cf0358ee161538e381dcdbd452518b7ae757af2";
+  "https://testnet.snowtrace.io/tx/0x23366108dc906eb06d931f1d7e5838ba8af94ae05eb618524f98afb405e26f27";
 
 interface ChapterSpec {
   key: string;
@@ -68,14 +68,14 @@ const CHAPTERS: readonly Chapter[] = [
     kicker: "STAGE 03 · RISK-SCALED BONUS",
     title: "The bonus scales with risk",
     description:
-      "The keeper reward starts at 0.50% at trigger 1.20 and rises linearly toward 2.00% near 1.00. At HF 1.1026 it was 1.23%, saving 3.77% versus liquidation.",
+      "The keeper reward starts at 0.50% at trigger 1.20 and rises linearly toward 2.00% near 1.00. At HF 1.0886 it was 1.33%, saving 3.67% versus liquidation.",
     linkLabel: "Open keeper desk",
     linkHref: "/app",
     external: false,
     specs: [
       { key: "Bonus curve", value: "Linear in HF" },
       { key: "Bonus range", value: "0.50% → 2.00%" },
-      { key: "Bonus at HF 1.1026", value: "1.23%" },
+      { key: "Bonus at HF 1.0886", value: "1.33%" },
       { key: "Overshoot guard", value: "Target + 1%" },
     ],
   },
@@ -86,15 +86,15 @@ const CHAPTERS: readonly Chapter[] = [
     kicker: "STAGE 04 · VERIFIED ON FUJI",
     title: "One atomic rescue",
     description:
-      "In one atomic transaction on Fuji, a keeper repays 0.737621 USDC, receives bounded aWAVAX + 1.23%, and restores HF from 1.1026 to 1.4474. Zero-capital keepers run the same rescue via FlashRescue (Aave flash loan + LFJ V2.2, 0x0885…8e35).",
+      "In one atomic transaction on Fuji, a keeper repays 0.275688 USDC, receives bounded aWAVAX + 1.33%, and restores HF from 1.0886 to 1.4474. Zero-capital keepers run the same rescue via FlashRescue (Aave flash loan + LFJ V2.2, 0x6d0b…b442).",
     linkLabel: "View Fuji tx on Snowtrace ↗",
     linkHref: SNOWTRACE_TX_URL,
     external: true,
     specs: [
-      { key: "Repaid", value: "0.737621 USDC" },
-      { key: "Keeper bonus", value: "1.23% (saves 3.77%)" },
-      { key: "Health factor", value: "1.1026 → 1.4474" },
-      { key: "Fuji tx hash", value: "0x0e79…7af2" },
+      { key: "Repaid", value: "0.275688 USDC" },
+      { key: "Keeper bonus", value: "1.33% (saves 3.67%)" },
+      { key: "Health factor", value: "1.0886 → 1.4474" },
+      { key: "Fuji tx hash", value: "0x2336…6f27" },
     ],
   },
 ];
@@ -132,7 +132,7 @@ function computeTelemetry(
   if (activeIdx === 1) {
     const t = smoothstep(0.06, 0.84, stageProgress);
     const avaxPrice = lerp(27.1, 20.6, t);
-    const hf = lerp(1.45, 1.1026, t);
+    const hf = lerp(1.45, 1.0886, t);
     return {
       avaxPrice,
       hf,
@@ -142,17 +142,17 @@ function computeTelemetry(
   }
   if (activeIdx === 2) {
     const t = smoothstep(0.06, 0.76, stageProgress);
-    const bonus = lerp(0.5, 1.23, t);
+    const bonus = lerp(0.5, 1.33, t);
     return {
       avaxPrice: 20.6,
-      hf: 1.1026,
+      hf: 1.0886,
       statusLabel:
-        bonus >= 1.225 ? "AUCTION · 1.23% WON" : `AUCTION · ${bonus.toFixed(2)}% BID`,
+        bonus >= 1.325 ? "BONUS · 1.33% QUOTED" : `BONUS · ${bonus.toFixed(2)}%`,
       statusTone: "crimson",
     };
   }
   const t = smoothstep(0.04, 0.64, stageProgress);
-  const hf = lerp(1.1026, 1.4474, t);
+  const hf = lerp(1.0886, 1.4474, t);
   return {
     avaxPrice: 20.6,
     hf,
@@ -486,7 +486,7 @@ function SceneRuleCap({ localP, uid }: { localP: number; uid: string }) {
         fill="#e41613"
         className="font-mono"
       >
-        RESCUEBID.SOL RULE
+        BELAY.SOL RULE
       </text>
       <text
         x="336"
@@ -553,7 +553,7 @@ function SceneRuleCap({ localP, uid }: { localP: number; uid: string }) {
 
 function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
   const dropProgress = smoothstep(0.06, 0.84, localP);
-  const hf = lerp(1.45, 1.1026, dropProgress);
+  const hf = lerp(1.45, 1.0886, dropProgress);
   const triggerCrossed = smoothstep(0.45, 0.62, dropProgress);
 
   const startX = 52;
@@ -561,7 +561,7 @@ function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
   const midX = 278;
   const midY = hfToGaugeY(1.2);
   const endX = 486;
-  const endY = hfToGaugeY(1.1026);
+  const endY = hfToGaugeY(1.0886);
   const crashX = 532;
   const crashY = hfToGaugeY(0.95);
 
@@ -973,11 +973,11 @@ function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
         className="font-mono"
       >
         {locked > 0.5
-          ? "BONUS AT HF 1.1026 · 1.23%"
+          ? "BONUS AT HF 1.0886 · 1.33%"
           : `CURRENT BONUS · ${currentBonus.toFixed(2)}%`}
       </text>
 
-      <HealthFactorGauge hf={1.1026} uid={uid} highlightTone="crimson" />
+      <HealthFactorGauge hf={1.0886} uid={uid} highlightTone="crimson" />
     </g>
   );
 }
@@ -992,7 +992,7 @@ function SceneAtomicRescue({
   uid: string;
 }) {
   const settleP = smoothstep(0.04, 0.64, localP);
-  const hf = lerp(1.1026, 1.4474, settleP);
+  const hf = lerp(1.0886, 1.4474, settleP);
   const flowDashOffset = -(localP * 48 + flowPhase * 28);
 
   return (
@@ -1006,7 +1006,7 @@ function SceneAtomicRescue({
         fill="#166534"
         className="font-mono"
       >
-        1 ATOMIC TX · ZERO CUSTODY · FUJI 0x0e79…7af2
+        1 ATOMIC TX · ZERO CUSTODY · FUJI 0x2336…6f27
       </text>
 
       <rect
@@ -1070,7 +1070,7 @@ function SceneAtomicRescue({
         fill="#2b2b2b"
         className="font-mono"
       >
-        0.737621 USDC
+        0.275688 USDC
       </text>
       <rect
         x="40"
@@ -1101,7 +1101,7 @@ function SceneAtomicRescue({
         fill="#166534"
         className="font-mono"
       >
-        aWAVAX + 1.23%
+        aWAVAX + 1.33%
       </text>
 
       <rect
@@ -1135,7 +1135,7 @@ function SceneAtomicRescue({
         fill="#2b2b2b"
         className="font-sans"
       >
-        RescueBid.sol
+        Belay.sol
       </text>
       <text
         x="291"
@@ -1251,7 +1251,7 @@ function SceneAtomicRescue({
         fill="#2b2b2b"
         className="font-mono"
       >
-        −0.7376 USDC
+        −0.2757 USDC
       </text>
       <text
         x="486"
@@ -1272,7 +1272,7 @@ function SceneAtomicRescue({
         fill="#166534"
         className="font-mono"
       >
-        3.77%
+        3.67%
       </text>
 
       <line
@@ -1305,7 +1305,7 @@ function SceneAtomicRescue({
         fill="#2b2b2b"
         className="font-mono"
       >
-        1. REPAY DEBT (0.737621 USDC) →
+        1. REPAY DEBT (0.275688 USDC) →
       </text>
 
       <line
@@ -1338,7 +1338,7 @@ function SceneAtomicRescue({
         fill="#166534"
         className="font-mono"
       >
-        ← 2. BOUNDED aWAVAX + 1.23% REWARD
+        ← 2. BOUNDED aWAVAX + 1.33% REWARD
       </text>
 
       <HealthFactorGauge hf={hf} uid={uid} highlightTone="emerald" />
@@ -1757,7 +1757,7 @@ export function PinnedShowcase() {
               <div className="grid grid-cols-4 font-mono text-[10px] text-[#6e6e6e]">
                 <span>1.45 Armed</span>
                 <span className="text-center">1.20 Trigger</span>
-                <span className="text-center">1.1026 Bid (1.23%)</span>
+                <span className="text-center">1.0886 (1.33%)</span>
                 <span className="text-right font-semibold text-[#166534]">
                   1.4474 Rescued
                 </span>

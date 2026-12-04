@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-/// @notice Minimal slice of the Aave V3 Pool interface used by RescueBid.
+/// @notice Minimal slice of the Aave V3 Pool interface used by Belay.
 interface IPool {
     struct ReserveConfigurationMap {
         uint256 data;

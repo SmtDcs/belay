@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { fujiConfig, isFlashRescueDeployed, isRescueBidDeployed } from "@/config/abis";
+import { fujiConfig, isFlashRescueDeployed, isBelayDeployed } from "@/config/abis";
 import { getAddressUrl } from "@/lib/format";
 
 export function Footer() {
@@ -14,14 +14,14 @@ export function Footer() {
           >
             Intro
           </Link>
-          {isRescueBidDeployed && (
+          {isBelayDeployed && (
             <a
-              href={getAddressUrl(fujiConfig.rescueBid)}
+              href={getAddressUrl(fujiConfig.belay)}
               target="_blank"
               rel="noopener noreferrer"
               className="font-medium text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-4 transition-colors hover:decoration-[#e41613]"
             >
-              RescueBid ↗
+              Belay ↗
             </a>
           )}
           {isFlashRescueDeployed && (
@@ -35,7 +35,7 @@ export function Footer() {
             </a>
           )}
           <a
-            href="https://github.com/SmtDcs/rescuebid"
+            href="https://github.com/SmtDcs/belay"
             target="_blank"
             rel="noopener noreferrer"
             className="font-medium text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-4 transition-colors hover:decoration-[#e41613]"

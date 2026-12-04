@@ -1,5 +1,5 @@
 {
-  "name": "rescuebid-contracts",
+  "name": "belay-contracts",
   "private": true,
   "dependencies": {
     "@openzeppelin/contracts": "5.1.0"

@@ -9,7 +9,7 @@ const INITIAL_DEBT_USD = 6_800;
 const LT = 0.86; // Aave V3 WAVAX liquidation threshold
 const TRIGGER_HF = 1.2;
 const TARGET_HF = 1.45;
-const TARGET_AIM = 1.4475; // 25 bps aim buffer matching RescueBid.sol
+const TARGET_AIM = 1.4475; // 25 bps aim buffer matching Belay.sol
 const MIN_BONUS = 0.005;
 const MAX_BONUS = 0.02;
 
@@ -43,7 +43,7 @@ export function SimulatorSection() {
     const bonus = MIN_BONUS + t * (MAX_BONUS - MIN_BONUS);
     const improveLimit = (1 + bonus) * LT;
 
-    // Must satisfy RescueBid.sol health-improvement invariant
+    // Must satisfy Belay.sol health-improvement invariant
     if (hfBefore <= improveLimit) {
       const aaveRepay = debt * 0.5;
       return {

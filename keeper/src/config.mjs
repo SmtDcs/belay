@@ -14,7 +14,7 @@ export const flashRescueAbi = parseAbi([
   "event FlashRescued(address indexed keeper, address indexed user, uint256 borrowed, uint256 repaid, uint256 collateralSold, uint256 debtOut, uint256 premium, uint256 profit)",
 ]);
 
-export const rescueBidAbi = parseAbi([
+export const belayAbi = parseAbi([
   "struct Quote { bool rescuable; uint256 healthFactor; uint256 bonusBps; uint256 maxRepay; uint256 keeperCollateralOut; uint256 protocolFee; }",
   "function quote(address user) view returns (Quote)",
   "function rescue(address user, uint256 repayAmount, uint256 minCollateralOut) returns (uint256 repaid, uint256 keeperCollateralOut)",
