@@ -1,4 +1,4 @@
-import { createPublicClient, http, type Address } from "viem";
+import { createPublicClient, fallback, http, type Address } from "viem";
 import { avalancheFuji } from "viem/chains";
 import {
   flashRescueAbi,
@@ -8,9 +8,15 @@ import {
   belayAbi,
 } from "@/config/abis";
 
-// The official Fuji RPC caps eth_getLogs at 100 blocks; publicnode serves wide ranges, so event scans use it.
+// The official Fuji RPC caps eth_getLogs at 100 blocks; publicnode and drpc serve wide ranges reliably.
 export const LOGS_RPC_URL = "https://avalanche-fuji-c-chain-rpc.publicnode.com";
-const logsClient = createPublicClient({ chain: avalancheFuji, transport: http(LOGS_RPC_URL) });
+const logsClient = createPublicClient({
+  chain: avalancheFuji,
+  transport: fallback([
+    http(LOGS_RPC_URL, { retryCount: 1, timeout: 10_000 }),
+    http("https://avalanche-fuji.drpc.org", { retryCount: 1, timeout: 10_000 }),
+  ]),
+});
 const MAX_CHUNK_SIZE = 50000n;
 const CONCURRENCY = 4;
 
