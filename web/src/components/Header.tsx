@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   useConnect,
@@ -7,9 +8,10 @@ import {
   useConnectors,
   useDisconnect,
   useSwitchChain,
+  type Connector,
 } from "wagmi";
 import { fujiConfig, isBelayDeployed } from "@/config/abis";
-import { shortenAddress } from "@/lib/format";
+import { parseErrorMessage, shortenAddress } from "@/lib/format";
 import { BelayMark } from "@/components/landing/BelayMark";
 
 export type AppTab = "protect" | "keeper" | "history";
@@ -32,15 +34,46 @@ export function Header({
   const connect = useConnect();
   const disconnect = useDisconnect();
   const switchChain = useSwitchChain();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [dismissedError, setDismissedError] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const isWrongChain = isConnected && chainId !== fujiConfig.chainId;
+  const discovered = connectors.filter((c) => c.id !== "injected");
+  const walletOptions = discovered.length > 0 ? discovered : connectors;
 
-  const handleConnect = () => {
-    const primary = connectors[0];
-    if (primary) {
-      connect.mutate({ connector: primary });
-    }
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handlePointerDown = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handlePointerDown);
+    return () => document.removeEventListener("mousedown", handlePointerDown);
+  }, [menuOpen]);
+
+  const connectWith = (connector: Connector) => {
+    setDismissedError(false);
+    connect.reset();
+    setMenuOpen(false);
+    connect.mutate({ connector });
   };
+
+  const handleConnectClick = () => {
+    setDismissedError(false);
+    if (walletOptions.length === 0) return;
+    if (walletOptions.length === 1) {
+      connectWith(walletOptions[0]);
+      return;
+    }
+    setMenuOpen((prev) => !prev);
+  };
+
+  const activeError =
+    !dismissedError && (connect.error || switchChain.error)
+      ? parseErrorMessage(connect.error ?? switchChain.error)
+      : null;
 
   const tabs: {
     id: AppTab;
@@ -164,19 +197,52 @@ export function Header({
               </button>
             </div>
           ) : (
-            <button
-              type="button"
-              onClick={handleConnect}
-              disabled={connect.isPending || connectors.length === 0}
-              title="Optional: you can explore everything read-only first."
-              className="rounded-lg bg-[#2b2b2b] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:text-[#6e6e6e] sm:px-4"
-            >
-              {connect.isPending
-                ? "Connecting…"
-                : connectors.length === 0
-                  ? "Install Core or MetaMask"
-                  : "Connect Wallet"}
-            </button>
+            <div ref={menuRef} className="relative">
+              <button
+                type="button"
+                onClick={handleConnectClick}
+                disabled={connect.isPending || walletOptions.length === 0}
+                aria-expanded={walletOptions.length > 1 ? menuOpen : undefined}
+                title="Optional: you can explore everything read-only first."
+                className="rounded-lg bg-[#2b2b2b] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:text-[#6e6e6e] sm:px-4"
+              >
+                {connect.isPending
+                  ? "Connecting…"
+                  : walletOptions.length === 0
+                    ? "Install Core or MetaMask"
+                    : walletOptions.length > 1
+                      ? "Connect Wallet ▾"
+                      : `Connect ${walletOptions[0].name}`}
+              </button>
+
+              {menuOpen && walletOptions.length > 1 && (
+                <div
+                  role="menu"
+                  aria-label="Choose wallet"
+                  className="absolute right-0 z-40 mt-2 w-56 rounded-xl border border-[#e5e5e5] bg-white p-1.5 shadow-lg"
+                >
+                  <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.05em] text-[#6e6e6e]">
+                    Select Wallet
+                  </p>
+                  <div className="mt-0.5 space-y-0.5">
+                    {walletOptions.map((connector) => (
+                      <button
+                        key={connector.uid}
+                        type="button"
+                        role="menuitem"
+                        onClick={() => connectWith(connector)}
+                        className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium text-[#2b2b2b] transition-colors hover:bg-[#f4f4f5]"
+                      >
+                        <span>{connector.name}</span>
+                        <span className="font-mono text-[10px] text-[#6e6e6e]">
+                          →
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -217,9 +283,20 @@ export function Header({
         })}
       </nav>
 
-      {connect.error && (
+      {activeError && (
         <div className="border-t border-[#e41613]/30 bg-[#e41613]/5 px-4 py-1.5 text-center text-xs text-[#e41613]">
-          {connect.error.message}
+          <span>{activeError}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setDismissedError(true);
+              connect.reset();
+              switchChain.reset();
+            }}
+            className="ml-2 underline underline-offset-2 hover:text-[#2b2b2b]"
+          >
+            Dismiss
+          </button>
         </div>
       )}
     </header>
