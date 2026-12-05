@@ -697,7 +697,7 @@ function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
         fill="#2b2b2b"
         className="font-mono"
       >
-        HF 1.45 ($27.10 AVAX)
+        HF 1.45 (Illustrative drop)
       </text>
 
       {triggerCrossed > 0.05 && (
@@ -759,7 +759,7 @@ function ScenePriceDrop({ localP, uid }: { localP: number; uid: string }) {
             fill="#ffffff"
             className="font-mono"
           >
-            HF 1.1026 · SAFE
+            HF 1.0886 · RESCUABLE
           </text>
         </g>
       )}
@@ -894,7 +894,7 @@ function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
           fill="#6e6e6e"
           className="font-mono"
         >
-          Keeper 02 (1.55%)
+          HF 1.06 (1.55%)
         </text>
         <circle
           cx={lerp(startX, endX, 0.9)}
@@ -910,7 +910,7 @@ function SceneKeeperAuction({ localP, uid }: { localP: number; uid: string }) {
           fill="#6e6e6e"
           className="font-mono"
         >
-          Keeper 03 (1.85%)
+          HF 1.02 (1.85%)
         </text>
       </g>
 

@@ -1,3 +1,5 @@
+import { fujiConfig } from "@/config/abis";
+import { getAddressUrl, shortenAddress } from "@/lib/format";
 import { WordFillText } from "@/components/motion/WordFillText";
 import { Reveal } from "@/components/motion/Reveal";
 
@@ -83,21 +85,21 @@ export function SecuritySection() {
           <p>
             Contracts{" "}
             <a
-              href="https://testnet.snowtrace.io/address/0x9910d3d88cd9343366f337e546364ac4c302011e"
+              href={getAddressUrl(fujiConfig.belay)}
               target="_blank"
               rel="noopener noreferrer"
               className="font-mono text-[12px] text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-4 transition-colors hover:decoration-[#e41613]"
             >
-              Belay 0x9910…011e
+              Belay {shortenAddress(fujiConfig.belay)}
             </a>{" "}
             ·{" "}
             <a
-              href="https://testnet.snowtrace.io/address/0xbfb5f09018c23abae4cae4823f5774b32c42c7da"
+              href={getAddressUrl(fujiConfig.flashRescue)}
               target="_blank"
               rel="noopener noreferrer"
               className="font-mono text-[12px] text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-4 transition-colors hover:decoration-[#e41613]"
             >
-              FlashRescue 0xbfb5…c7da
+              FlashRescue {shortenAddress(fujiConfig.flashRescue)}
             </a>{" "}
             verified · 28 Fuji fork tests · Aave V3 + LFJ V2.2
           </p>

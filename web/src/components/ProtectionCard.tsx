@@ -234,23 +234,28 @@ export function ProtectionCard({
   }, [effectiveApprovalInput]);
 
   const validationError = useMemo(() => {
-    if (!Number.isFinite(triggerNum) || triggerNum <= 1.0 || triggerNum > 6.5) {
+    const triggerBps = Math.round(triggerNum * 10000);
+    const targetBps = Math.round(targetNum * 10000);
+    const minBonusBps = Math.round(minBonusNum * 100);
+    const maxBonusBps = Math.round(maxBonusNum * 100);
+
+    if (!Number.isFinite(triggerNum) || triggerBps <= 10000 || triggerBps > 65000) {
       return "Trigger HF must be > 1.00 and ≤ 6.50.";
     }
     if (
       !Number.isFinite(targetNum) ||
-      targetNum < triggerNum + 0.02 ||
-      targetNum > 6.5
+      targetBps < triggerBps + 200 ||
+      targetBps > 65000
     ) {
       return "Target HF must be at least 0.02 above Trigger HF and ≤ 6.50.";
     }
-    if (!Number.isFinite(minBonusNum) || minBonusNum < 0 || minBonusNum > 10) {
+    if (!Number.isFinite(minBonusNum) || minBonusBps < 0 || minBonusBps > 1000) {
       return "Min bonus % must be between 0 and 10.";
     }
     if (
       !Number.isFinite(maxBonusNum) ||
-      maxBonusNum < minBonusNum ||
-      maxBonusNum > 10
+      maxBonusBps < minBonusBps ||
+      maxBonusBps > 1000
     ) {
       return "Max bonus % must be ≥ Min bonus % and ≤ 10.";
     }
@@ -762,7 +767,17 @@ export function ProtectionCard({
               <button
                 type="button"
                 onClick={handleRegister}
-                disabled={!canTransact || Boolean(validationError) || isBusy}
+                disabled={
+                  !canTransact ||
+                  Boolean(validationError) ||
+                  isBusy ||
+                  (!currentRule?.active && !hasApprovedEnough)
+                }
+                title={
+                  !currentRule?.active && !hasApprovedEnough
+                    ? "Approve aWAVAX in Step 1 first so keepers can execute rescues"
+                    : undefined
+                }
                 className="rounded-lg bg-[#2b2b2b] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:text-[#8a8a8a]"
               >
                 {currentRule?.active

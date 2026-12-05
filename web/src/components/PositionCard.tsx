@@ -301,9 +301,11 @@ export function PositionCard({
                   style={{ left: `${triggerPct}%` }}
                 >
                   <span className="h-3.5 w-0.5 bg-[#2b2b2b]/50" />
-                  <span className="mt-0.5 font-mono text-[10px] text-[#555555]">
-                    {effectiveTrigger.toFixed(2)}
-                  </span>
+                  {triggerPct - liqPct > 7 && (
+                    <span className="mt-0.5 font-mono text-[10px] text-[#555555]">
+                      {effectiveTrigger.toFixed(2)}
+                    </span>
+                  )}
                 </div>
 
                 {/* Target tick */}
@@ -373,7 +375,7 @@ export function PositionCard({
                 {hasPosition ? formatBpsPercent(currentLiqThreshold) : "—"}
               </p>
               <p className="mt-1.5 text-[11px] text-[#6e6e6e]">
-                5% Fuji · 9% Mainnet
+                Liq. penalty: 5% Fuji · 9% Mainnet
               </p>
             </div>
 

@@ -46,6 +46,13 @@ const deployment = {
   aWavax: "0x50902e21C8CfB5f2e45127c1Bbcd6B985119b433",
   usdc: "0x5425890298aed601595a70AB815c96711a31Bc65",
   explorer: "https://testnet.snowtrace.io",
+  ...(prev.flashRescue ? { flashRescue: prev.flashRescue } : {}),
+  ...(prev.flashRescueDeployTx
+    ? { flashRescueDeployTx: prev.flashRescueDeployTx }
+    : {}),
+  ...(prev.flashRescueDeployBlock !== undefined
+    ? { flashRescueDeployBlock: prev.flashRescueDeployBlock }
+    : {}),
   ...(prev.lbFactory ? { lbFactory: prev.lbFactory } : {}),
   ...(prev.lbRouter ? { lbRouter: prev.lbRouter } : {}),
   ...(prev.lbPair ? { lbPair: prev.lbPair } : {}),

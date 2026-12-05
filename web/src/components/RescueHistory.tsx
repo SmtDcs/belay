@@ -12,11 +12,7 @@ import {
   shortenAddress,
 } from "@/lib/format";
 import { isBelayDeployed } from "@/config/abis";
-import {
-  DEMO_BORROWER,
-  DEMO_FLASH_RESCUE_TX,
-  DEMO_RESCUE_TX,
-} from "@/config/demo";
+import { DEMO_BORROWER, DEMO_FLASH_RESCUE_TX } from "@/config/demo";
 import type { RescuedEventEntry } from "@/lib/logs";
 
 type HistoryFilter = "all" | "flash" | "standard";
@@ -24,43 +20,21 @@ type HistoryFilter = "all" | "flash" | "standard";
 export function RescueHistory({
   rescues,
   isLoading,
+  logsError,
 }: {
   rescues: RescuedEventEntry[];
   isLoading: boolean;
+  logsError?: Error | null;
 }) {
   const [filter, setFilter] = useState<HistoryFilter>("all");
 
-  const demoFlash = rescues.find(
-    (entry) =>
-      entry.transactionHash.toLowerCase() ===
-      DEMO_FLASH_RESCUE_TX.toLowerCase(),
-  );
-  const demoRescue =
-    demoFlash ??
+  const flashSpotlight =
+    rescues.find((entry) => Boolean(entry.flash)) ??
     rescues.find(
       (entry) =>
-        entry.transactionHash.toLowerCase() === DEMO_RESCUE_TX.toLowerCase(),
+        entry.transactionHash.toLowerCase() ===
+        DEMO_FLASH_RESCUE_TX.toLowerCase(),
     );
-
-  const spotlight = demoRescue
-    ? {
-        repaid: formatTokenAmount(demoRescue.repaid, 6, 2),
-        bonus: formatBpsPercent(demoRescue.bonusBps),
-        hfBefore: formatHealthFactor(demoRescue.hfBefore),
-        hfAfter: formatHealthFactor(demoRescue.hfAfter),
-        txHash: demoRescue.transactionHash,
-        flashProfit: demoRescue.flash
-          ? formatTokenAmount(demoRescue.flash.profit, 6, 4)
-          : "0.0106",
-      }
-    : {
-        repaid: "0.28",
-        bonus: "1.33%",
-        hfBefore: "1.09",
-        hfAfter: "1.45",
-        txHash: DEMO_FLASH_RESCUE_TX,
-        flashProfit: "0.0106",
-      };
 
   const flashCount = useMemo(
     () => rescues.filter((entry) => Boolean(entry.flash)).length,
@@ -88,66 +62,85 @@ export function RescueHistory({
                 Aave V3 FlashLoan → Belay → LFJ V2.2
               </span>
             </div>
-            <a
-              href={getTxUrl(spotlight.txHash)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="shrink-0 text-xs font-medium text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-4 transition-colors hover:text-[#e41613] hover:decoration-[#e41613]"
-            >
-              View transaction ↗
-            </a>
+            {flashSpotlight && (
+              <a
+                href={getTxUrl(flashSpotlight.transactionHash)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 text-xs font-medium text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-4 transition-colors hover:text-[#e41613] hover:decoration-[#e41613]"
+              >
+                View transaction ↗
+              </a>
+            )}
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-lg border border-[#ececec] bg-[#fafafa] p-3.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6e6e6e]">
-                Debt Repaid
-              </p>
-              <p className="mt-1.5 font-mono text-lg font-medium text-[#2b2b2b] tabular-nums">
-                {spotlight.repaid} USDC
-              </p>
-              <p className="mt-1 text-[11px] text-[#6e6e6e]">
-                $0 upfront keeper USDC
-              </p>
+          {isLoading ? (
+            <div className="mt-4 h-20 animate-pulse rounded-lg border border-[#ececec] bg-[#fafafa]" />
+          ) : logsError ? (
+            <div className="mt-4 rounded-lg border border-[#e41613]/30 bg-[#e41613]/10 p-3.5 text-xs text-[#e41613]">
+              Unable to load live FlashRescue telemetry from Fuji RPC:{" "}
+              {logsError.message}
             </div>
+          ) : flashSpotlight ? (
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-lg border border-[#ececec] bg-[#fafafa] p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6e6e6e]">
+                  Debt Repaid
+                </p>
+                <p className="mt-1.5 font-mono text-lg font-medium text-[#2b2b2b] tabular-nums">
+                  {formatTokenAmount(flashSpotlight.repaid, 6, 2)} USDC
+                </p>
+                <p className="mt-1 text-[11px] text-[#6e6e6e]">
+                  $0 upfront keeper USDC
+                </p>
+              </div>
 
-            <div className="rounded-lg border border-[#ececec] bg-[#fafafa] p-3.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6e6e6e]">
-                Health Factor
-              </p>
-              <p className="mt-1.5 font-mono text-lg font-medium text-[#2b2b2b] tabular-nums">
-                {spotlight.hfBefore} →{" "}
-                <span className="text-emerald-700">{spotlight.hfAfter}</span>
-              </p>
-              <p className="mt-1 text-[11px] text-[#6e6e6e]">
-                Position stayed open
-              </p>
-            </div>
+              <div className="rounded-lg border border-[#ececec] bg-[#fafafa] p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6e6e6e]">
+                  Health Factor
+                </p>
+                <p className="mt-1.5 font-mono text-lg font-medium text-[#2b2b2b] tabular-nums">
+                  {formatHealthFactor(flashSpotlight.hfBefore)} →{" "}
+                  <span className="text-emerald-700">
+                    {formatHealthFactor(flashSpotlight.hfAfter)}
+                  </span>
+                </p>
+                <p className="mt-1 text-[11px] text-[#6e6e6e]">
+                  Position stayed open
+                </p>
+              </div>
 
-            <div className="rounded-lg border border-[#ececec] bg-[#fafafa] p-3.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6e6e6e]">
-                Rescue Bonus
-              </p>
-              <p className="mt-1.5 font-mono text-lg font-medium text-[#e41613] tabular-nums">
-                {spotlight.bonus}
-              </p>
-              <p className="mt-1 text-[11px] text-[#6e6e6e]">
-                vs 5% Fuji · 9% mainnet
-              </p>
-            </div>
+              <div className="rounded-lg border border-[#ececec] bg-[#fafafa] p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6e6e6e]">
+                  Rescue Bonus
+                </p>
+                <p className="mt-1.5 font-mono text-lg font-medium text-[#e41613] tabular-nums">
+                  {formatBpsPercent(flashSpotlight.bonusBps)}
+                </p>
+                <p className="mt-1 text-[11px] text-[#6e6e6e]">
+                  vs 5% Fuji · 9% mainnet
+                </p>
+              </div>
 
-            <div className="rounded-lg border border-[#ececec] bg-[#fafafa] p-3.5">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6e6e6e]">
-                Net Keeper Profit
-              </p>
-              <p className="mt-1.5 font-mono text-lg font-medium text-emerald-700 tabular-nums">
-                +{spotlight.flashProfit} USDC
-              </p>
-              <p className="mt-1 text-[11px] text-[#6e6e6e]">
-                After flash &amp; LFJ fees
-              </p>
+              <div className="rounded-lg border border-[#ececec] bg-[#fafafa] p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.05em] text-[#6e6e6e]">
+                  Net Keeper Profit
+                </p>
+                <p className="mt-1.5 font-mono text-lg font-medium text-emerald-700 tabular-nums">
+                  {flashSpotlight.flash
+                    ? `+${formatTokenAmount(flashSpotlight.flash.profit, 6, 4)} USDC`
+                    : "See Tx ↗"}
+                </p>
+                <p className="mt-1 text-[11px] text-[#6e6e6e]">
+                  After flash &amp; LFJ fees
+                </p>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="mt-4 rounded-lg border border-dashed border-[#dcdcdc] bg-[#fafafa] p-4 text-xs text-[#6e6e6e]">
+              No FlashRescue execution indexed in the scanned block window yet.
+            </div>
+          )}
         </section>
       )}
 
@@ -210,6 +203,10 @@ export function RescueHistory({
                 className="h-12 animate-pulse rounded-lg border border-[#ececec] bg-[#fafafa]"
               />
             ))}
+          </div>
+        ) : logsError ? (
+          <div className="mt-4 rounded-lg border border-[#e41613]/30 bg-[#e41613]/10 p-4 text-xs text-[#e41613]">
+            Failed to load rescue events: {logsError.message}
           </div>
         ) : filteredRescues.length === 0 ? (
           <div className="mt-4 rounded-lg border border-dashed border-[#dcdcdc] bg-[#fafafa] p-6 text-center text-xs text-[#6e6e6e]">

@@ -34,7 +34,7 @@ const COL_TWO: readonly KpiItem[] = [
   {
     value: "0",
     label: "Admin keys, proxies, or custody",
-    detail: "Permissionless contracts verified on Snowtrace",
+    detail: "Permissionless contracts verified on Routescan (Snowtrace)",
   },
   {
     value: "10%",

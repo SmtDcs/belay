@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useConnection } from "wagmi";
-import { fujiConfig, isBelayDeployed } from "@/config/abis";
+import { useConnection, useReadContracts } from "wagmi";
+import { belayAbi, fujiConfig, isBelayDeployed } from "@/config/abis";
 import { DEMO_BORROWER, DEMO_FLASH_RESCUE_TX } from "@/config/demo";
 import {
   formatHealthFactor,
@@ -86,24 +86,41 @@ export function BelayApp() {
     }
   }, []);
 
-  const latestFlash = logsData?.rescues.find(
-    (entry) =>
-      entry.transactionHash.toLowerCase() ===
-      DEMO_FLASH_RESCUE_TX.toLowerCase(),
+  const quoteContracts = useMemo(
+    () =>
+      (logsData?.borrowers ?? []).map((b) => ({
+        address: fujiConfig.belay,
+        abi: belayAbi,
+        functionName: "quote" as const,
+        args: [b.user] as const,
+        chainId: fujiConfig.chainId,
+      })),
+    [logsData?.borrowers],
   );
 
-  const proofRepaid = latestFlash
-    ? formatTokenAmount(latestFlash.repaid, 6, 2)
-    : "0.28";
-  const proofHfBefore = latestFlash
-    ? formatHealthFactor(latestFlash.hfBefore)
-    : "1.09";
-  const proofHfAfter = latestFlash
-    ? formatHealthFactor(latestFlash.hfAfter)
-    : "1.45";
-  const proofProfit = latestFlash?.flash
-    ? formatTokenAmount(latestFlash.flash.profit, 6, 4)
-    : "0.0106";
+  const { data: quoteResults } = useReadContracts({
+    contracts: quoteContracts,
+    query: {
+      enabled: isBelayDeployed && (logsData?.borrowers.length ?? 0) > 0,
+    },
+  });
+
+  const rescuableCount = useMemo(() => {
+    if (!quoteResults) return 0;
+    return quoteResults.filter(
+      (entry) =>
+        entry?.status === "success" &&
+        Boolean((entry.result as { rescuable?: boolean } | undefined)?.rescuable),
+    ).length;
+  }, [quoteResults]);
+
+  const latestFlash =
+    logsData?.rescues.find((entry) => Boolean(entry.flash)) ??
+    logsData?.rescues.find(
+      (entry) =>
+        entry.transactionHash.toLowerCase() ===
+        DEMO_FLASH_RESCUE_TX.toLowerCase(),
+    );
 
   return (
     <div className="flex min-h-screen flex-col bg-[#f6f6f6] text-[#2b2b2b]">
@@ -111,7 +128,7 @@ export function BelayApp() {
         activeTab={activeTab}
         onTabChange={handleTabChange}
         borrowerCount={logsData?.borrowers.length ?? 0}
-        rescuableCount={0}
+        rescuableCount={rescuableCount}
         rescueCount={logsData?.rescues.length ?? 0}
       />
 
@@ -152,32 +169,55 @@ export function BelayApp() {
                   <span className="inline-flex items-center rounded-full bg-[#2b2b2b] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.05em] text-white">
                     Flash · $0 Cap
                   </span>
-                  <p className="text-[#444444]">
-                    Latest Fuji rescue:{" "}
-                    <span className="font-mono font-medium text-[#2b2b2b]">
-                      {proofRepaid} USDC
-                    </span>{" "}
-                    repaid · HF{" "}
-                    <span className="font-mono font-medium text-[#2b2b2b]">
-                      {proofHfBefore} → {proofHfAfter}
-                    </span>{" "}
-                    ·{" "}
-                    <span className="font-mono font-medium text-emerald-700">
-                      +{proofProfit} USDC
-                    </span>{" "}
-                    net
-                  </p>
+                  {isLoadingLogs ? (
+                    <p className="text-[#6e6e6e]">
+                      Loading latest Fuji rescue…
+                    </p>
+                  ) : logsError ? (
+                    <p className="text-[#e41613]">
+                      Unable to load live Fuji rescue logs right now.
+                    </p>
+                  ) : latestFlash ? (
+                    <p className="text-[#444444]">
+                      Latest Fuji rescue:{" "}
+                      <span className="font-mono font-medium text-[#2b2b2b]">
+                        {formatTokenAmount(latestFlash.repaid, 6, 2)} USDC
+                      </span>{" "}
+                      repaid · HF{" "}
+                      <span className="font-mono font-medium text-[#2b2b2b]">
+                        {formatHealthFactor(latestFlash.hfBefore)} →{" "}
+                        {formatHealthFactor(latestFlash.hfAfter)}
+                      </span>
+                      {latestFlash.flash && (
+                        <>
+                          {" "}
+                          ·{" "}
+                          <span className="font-mono font-medium text-emerald-700">
+                            +{formatTokenAmount(latestFlash.flash.profit, 6, 4)}{" "}
+                            USDC
+                          </span>{" "}
+                          net
+                        </>
+                      )}
+                    </p>
+                  ) : (
+                    <p className="text-[#6e6e6e]">
+                      No Fuji flash rescues indexed in the current block window.
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
-                  <a
-                    href={getTxUrl(DEMO_FLASH_RESCUE_TX)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-medium text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-4 transition-colors hover:text-[#e41613] hover:decoration-[#e41613]"
-                  >
-                    View Tx ↗
-                  </a>
+                  {latestFlash && (
+                    <a
+                      href={getTxUrl(latestFlash.transactionHash)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-4 transition-colors hover:text-[#e41613] hover:decoration-[#e41613]"
+                    >
+                      View Tx ↗
+                    </a>
+                  )}
                   <button
                     type="button"
                     onClick={() => handleTabChange("keeper")}
@@ -212,6 +252,7 @@ export function BelayApp() {
           <RescueHistory
             rescues={logsData?.rescues ?? []}
             isLoading={isBelayDeployed && isLoadingLogs}
+            logsError={logsError instanceof Error ? logsError : null}
           />
         )}
       </main>

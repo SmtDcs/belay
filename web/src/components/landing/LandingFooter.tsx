@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { fujiConfig } from "@/config/abis";
+import { getAddressUrl } from "@/lib/format";
 import { WordFillText } from "@/components/motion/WordFillText";
 
 export function LandingFooter() {
@@ -42,7 +44,7 @@ export function LandingFooter() {
             </svg>
           </a>
           <a
-            href="https://testnet.snowtrace.io/address/0x9910d3d88cd9343366f337e546364ac4c302011e"
+            href={getAddressUrl(fujiConfig.belay)}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Snowtrace contract"
@@ -67,7 +69,7 @@ export function LandingFooter() {
             App
           </Link>
           <a
-            href="https://testnet.snowtrace.io/address/0x9910d3d88cd9343366f337e546364ac4c302011e"
+            href={getAddressUrl(fujiConfig.belay)}
             target="_blank"
             rel="noopener noreferrer"
             className="transition-colors hover:text-[#2b2b2b]"
@@ -75,7 +77,7 @@ export function LandingFooter() {
             Belay
           </a>
           <a
-            href="https://testnet.snowtrace.io/address/0xbfb5f09018c23abae4cae4823f5774b32c42c7da"
+            href={getAddressUrl(fujiConfig.flashRescue)}
             target="_blank"
             rel="noopener noreferrer"
             className="transition-colors hover:text-[#2b2b2b]"

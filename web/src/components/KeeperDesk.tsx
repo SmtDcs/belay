@@ -226,6 +226,7 @@ export function KeeperDesk({
 
   const handleRescue = async (user: Address, quote: QuoteStruct) => {
     if (!canTransact || !publicClient || !address) return;
+    if (usdcBalance !== undefined && usdcBalance < quote.maxRepay) return;
     const minCollateralOut = (quote.keeperCollateralOut * 99n) / 100n;
     const needsApproval = (usdcAllowance ?? 0n) < quote.maxRepay;
 
@@ -536,6 +537,11 @@ export function KeeperDesk({
                     const isDemo =
                       borrower.user.toLowerCase() ===
                       DEMO_BORROWER.toLowerCase();
+                    const insufficientUsdc =
+                      canTransact &&
+                      Boolean(quote) &&
+                      usdcBalance !== undefined &&
+                      usdcBalance < quote!.maxRepay;
 
                     return (
                       <tr key={borrower.user} className="hover:bg-[#fafafa]">
@@ -625,7 +631,7 @@ export function KeeperDesk({
                                       : isWrongChain
                                         ? "Switch to Avalanche Fuji"
                                         : !quote?.rescuable
-                                          ? "Position is currently healthy (above trigger)"
+                                          ? "Position is not currently rescuable (above trigger, missing approval, or below min repay)"
                                           : !flashPreview?.ok
                                             ? "LFJ V2.2 pool not profitable or not seeded yet"
                                             : "Execute zero-capital flash rescue via Aave V3 + LFJ V2.2"
@@ -659,6 +665,7 @@ export function KeeperDesk({
                                 !quote ||
                                 !quote.rescuable ||
                                 quote.maxRepay === 0n ||
+                                insufficientUsdc ||
                                 isBusy
                               }
                               title={
@@ -667,8 +674,10 @@ export function KeeperDesk({
                                   : isWrongChain
                                     ? "Switch to Avalanche Fuji"
                                     : !quote?.rescuable
-                                      ? "Position is currently healthy (above trigger)"
-                                      : "Approve USDC and execute rescue"
+                                      ? "Position is not currently rescuable (above trigger, missing approval, or below min repay)"
+                                      : insufficientUsdc
+                                        ? "Insufficient USDC balance (use Flash Rescue $0 instead)"
+                                        : "Approve USDC and execute rescue"
                               }
                               className="rounded-lg bg-[#e41613] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#c81210] disabled:cursor-not-allowed disabled:bg-[#f2f2f2] disabled:text-[#9a9a9a]"
                             >
@@ -686,9 +695,9 @@ export function KeeperDesk({
             {!isLoadingQuotes && rescuableCount === 0 && (
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#e8e8e8] bg-[#f7f7f7] px-3.5 py-2.5 text-xs">
                 <p className="text-[#555555]">
-                  All registered positions are currently above trigger (Standby).
-                  Actions unlock automatically when a position falls below its
-                  trigger.
+                  No registered positions are currently rescuable (Standby).
+                  Actions unlock automatically when a protected position drops
+                  below its trigger with active approval.
                 </p>
                 {onViewHistory && (
                   <button

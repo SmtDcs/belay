@@ -67,11 +67,11 @@ export function Header({
 
   return (
     <header className="sticky top-0 z-30 border-b border-[#e5e5e5] bg-white/95 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-3 px-4 sm:px-6">
-        <div className="flex items-center gap-5">
+      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-2 px-3.5 sm:gap-3 sm:px-6">
+        <div className="flex min-w-0 items-center gap-3 sm:gap-5">
           <Link
             href="/"
-            className="group flex items-center gap-2.5 transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e41613]"
+            className="group flex shrink-0 items-center gap-2 transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#e41613] sm:gap-2.5"
           >
             <BelayMark className="h-5 w-5 text-[#2b2b2b]" />
             <span className="text-[13px] font-semibold uppercase tracking-[0.14em] text-[#2b2b2b]">
@@ -118,7 +118,7 @@ export function Header({
           </nav>
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           {!isBelayDeployed && (
             <span className="hidden items-center rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800 sm:inline-flex">
               Not configured
@@ -130,13 +130,17 @@ export function Header({
               type="button"
               onClick={() => switchChain.mutate({ chainId: fujiConfig.chainId })}
               disabled={switchChain.isPending}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 transition-colors hover:bg-amber-100 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-900 transition-colors hover:bg-amber-100 disabled:opacity-50 sm:px-3 sm:text-xs"
             >
               <span className="h-1.5 w-1.5 rounded-full bg-amber-600" />
               {switchChain.isPending ? "Switching…" : "Switch to Fuji"}
             </button>
           ) : (
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[#e5e5e5] bg-[#fafafa] px-2.5 py-1.5 font-mono text-[11px] font-medium text-[#555555]">
+            <span
+              className={`${
+                isConnected ? "hidden sm:inline-flex" : "inline-flex"
+              } items-center gap-1.5 rounded-lg border border-[#e5e5e5] bg-[#fafafa] px-2 py-1 font-mono text-[11px] font-medium text-[#555555] sm:px-2.5 sm:py-1.5`}
+            >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   isConnected ? "bg-emerald-600" : "bg-[#e41613]"
@@ -148,13 +152,13 @@ export function Header({
 
           {isConnected && address ? (
             <div className="inline-flex items-center rounded-lg border border-[#e5e5e5] bg-[#fafafa] p-0.5">
-              <span className="px-2.5 py-1 font-mono text-xs font-medium text-[#2b2b2b]">
+              <span className="px-2 py-1 font-mono text-[11px] font-medium text-[#2b2b2b] sm:px-2.5 sm:text-xs">
                 {shortenAddress(address)}
               </span>
               <button
                 type="button"
                 onClick={() => disconnect.mutate()}
-                className="rounded-md bg-white px-2.5 py-1 text-xs font-medium text-[#555555] shadow-xs transition-colors hover:text-[#2b2b2b]"
+                className="rounded-md bg-white px-2 py-1 text-[11px] font-medium text-[#555555] shadow-xs transition-colors hover:text-[#2b2b2b] sm:px-2.5 sm:text-xs"
               >
                 Disconnect
               </button>
@@ -165,7 +169,7 @@ export function Header({
               onClick={handleConnect}
               disabled={connect.isPending || connectors.length === 0}
               title="Optional: you can explore everything read-only first."
-              className="rounded-lg bg-[#2b2b2b] px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:text-[#6e6e6e] sm:px-4"
+              className="rounded-lg bg-[#2b2b2b] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#1a1a1a] disabled:cursor-not-allowed disabled:bg-[#e5e5e5] disabled:text-[#6e6e6e] sm:px-4"
             >
               {connect.isPending
                 ? "Connecting…"
