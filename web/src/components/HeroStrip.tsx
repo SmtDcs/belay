@@ -87,7 +87,7 @@ export function HeroStrip({
             <div className="inline-flex items-center gap-2 rounded-lg border border-[#e5e5e5] bg-[#fafafa] py-1 pr-1.5 pl-2.5">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />
               <span className="text-[11px] font-medium text-[#2b2b2b]">
-                Demo Preview ·{" "}
+                Read-only ·{" "}
                 <span className="font-mono text-[#6e6e6e]">
                   {shortenAddress(DEMO_BORROWER)}
                 </span>
@@ -97,7 +97,7 @@ export function HeroStrip({
                 onClick={() => onTogglePreview(false)}
                 className="rounded-md border border-[#e5e5e5] bg-white px-2 py-0.5 text-[11px] font-medium text-[#555555] transition-colors hover:border-[#2b2b2b] hover:text-[#2b2b2b]"
               >
-                Exit
+                Clear
               </button>
             </div>
           ) : !isConnected ? (
@@ -106,7 +106,7 @@ export function HeroStrip({
               onClick={() => onTogglePreview(true)}
               className="rounded-lg border border-[#dcdcdc] bg-[#fafafa] px-3 py-1 text-[11px] font-medium text-[#2b2b2b] transition-colors hover:border-[#2b2b2b] hover:bg-white"
             >
-              Preview Demo Borrower
+              Inspect Fuji Position
             </button>
           ) : (
             <a

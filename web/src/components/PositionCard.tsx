@@ -215,7 +215,7 @@ export function PositionCard({
               onClick={onEnablePreview}
               className="mt-4 rounded-lg bg-[#2b2b2b] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#1a1a1a]"
             >
-              Preview demo borrower
+              Inspect live Fuji position
             </button>
           )}
         </div>

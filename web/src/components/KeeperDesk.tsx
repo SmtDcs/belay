@@ -18,7 +18,6 @@ import {
   isBelayDeployed,
   belayAbi,
 } from "@/config/abis";
-import { DEMO_BORROWER } from "@/config/demo";
 import {
   formatBpsPercent,
   formatHealthFactor,
@@ -534,9 +533,6 @@ export function KeeperDesk({
                       : "green";
                     const isTargetBusy =
                       isBusy && txMeta.targetUser === borrower.user;
-                    const isDemo =
-                      borrower.user.toLowerCase() ===
-                      DEMO_BORROWER.toLowerCase();
                     const insufficientUsdc =
                       canTransact &&
                       Boolean(quote) &&
@@ -546,21 +542,14 @@ export function KeeperDesk({
                     return (
                       <tr key={borrower.user} className="hover:bg-[#fafafa]">
                         <td className="py-3.5 pr-4 whitespace-nowrap">
-                          <div className="flex items-center gap-1.5">
-                            <a
-                              href={getAddressUrl(borrower.user)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-2 hover:decoration-[#e41613]"
-                            >
-                              {shortenAddress(borrower.user)} ↗
-                            </a>
-                            {isDemo && (
-                              <span className="inline-flex items-center rounded-full border border-[#e5e5e5] bg-[#fafafa] px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.04em] text-[#6e6e6e]">
-                                Demo
-                              </span>
-                            )}
-                          </div>
+                          <a
+                            href={getAddressUrl(borrower.user)}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 whitespace-nowrap font-mono text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-2 hover:decoration-[#e41613]"
+                          >
+                            {shortenAddress(borrower.user)} ↗
+                          </a>
                           <div className="mt-0.5 text-[11px] text-[#6e6e6e]">
                             Trigger {Number(borrower.triggerHFBps) / 10000} →
                             Target {Number(borrower.targetHFBps) / 10000}

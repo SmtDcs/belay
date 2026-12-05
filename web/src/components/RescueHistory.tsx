@@ -12,7 +12,7 @@ import {
   shortenAddress,
 } from "@/lib/format";
 import { isBelayDeployed } from "@/config/abis";
-import { DEMO_BORROWER, DEMO_FLASH_RESCUE_TX } from "@/config/demo";
+import { DEMO_FLASH_RESCUE_TX } from "@/config/demo";
 import type { RescuedEventEntry } from "@/lib/logs";
 
 type HistoryFilter = "all" | "flash" | "standard";
@@ -230,8 +230,6 @@ export function RescueHistory({
                 {filteredRescues.map((entry) => {
                   const beforeTone = getHealthFactorTone(entry.hfBefore);
                   const afterTone = getHealthFactorTone(entry.hfAfter);
-                  const isDemo =
-                    entry.user.toLowerCase() === DEMO_BORROWER.toLowerCase();
 
                   return (
                     <tr
@@ -239,21 +237,14 @@ export function RescueHistory({
                       className="hover:bg-[#fafafa]"
                     >
                       <td className="py-3.5 pr-4 font-mono whitespace-nowrap">
-                        <div className="flex items-center gap-1.5">
-                          <a
-                            href={getAddressUrl(entry.user)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 whitespace-nowrap text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-2 hover:decoration-[#e41613]"
-                          >
-                            {shortenAddress(entry.user)} ↗
-                          </a>
-                          {isDemo && (
-                            <span className="inline-flex items-center rounded-full border border-[#e5e5e5] bg-[#fafafa] px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.04em] text-[#6e6e6e]">
-                              Demo
-                            </span>
-                          )}
-                        </div>
+                        <a
+                          href={getAddressUrl(entry.user)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 whitespace-nowrap text-[#2b2b2b] underline decoration-[#d5d5d5] underline-offset-2 hover:decoration-[#e41613]"
+                        >
+                          {shortenAddress(entry.user)} ↗
+                        </a>
                       </td>
                       <td className="py-3.5 px-3 font-mono whitespace-nowrap">
                         <div className="flex items-center gap-1.5">
